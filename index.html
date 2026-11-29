@@ -3,25 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shyan's Vault - Personal Credential & Note Vault</title>
-    
+    <title>Shyan's Vault - Personal Credential & Bank Vault</title>
+
     <!-- PWA & Theme Metadata -->
     <meta name="theme-color" content="#090d16">
-    <meta name="description" content="Personal encrypted credential and note vault for Shyan.">
+    <meta name="description" content="Personal encrypted credential, bank account, and note vault for Shyan.">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Shyan's Vault">
 
-    <!-- External Manifest Link (For GitHub Pages Deployment) -->
     <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="apple-touch-icon" href="./icon.svg">
 
-    <!-- Favicon & Touch Icon Data URI Fallback (Works in Preview & Local) -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='%2310b981'><path d='M256 64s160 80 160 200v140c0 40-160 80-160 80S96 444 96 404V264C96 144 256 64 256 64z' fill='none' stroke='%2310b981' stroke-width='32'/><circle cx='256' cy='240' r='32' fill='%2310b981'/><path d='M256 264v48' stroke='%2310b981' stroke-width='24' stroke-linecap='round'/></svg>">
-    <link rel="apple-touch-icon" href="./icon-192.png">
-
-    <!-- Tailwind CSS CDN -->
+    <!-- Tailwind CSS & Supabase -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -31,12 +29,6 @@
                         slate: {
                             850: '#0f172a',
                             950: '#090d16',
-                        },
-                        emerald: {
-                            450: '#10b981',
-                        },
-                        cyan: {
-                            450: '#06b6d4',
                         }
                     },
                     animation: {
@@ -60,12 +52,12 @@
     </script>
 
     <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <style>
         body {
@@ -88,15 +80,6 @@
             background: #1e293b;
             border-radius: 9999px;
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #334155;
-        }
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
         .glass-card {
             background: rgba(30, 41, 59, 0.45);
             backdrop-filter: blur(10px);
@@ -108,6 +91,10 @@
             transform: translateY(-2px);
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 15px rgba(16, 185, 129, 0.12);
         }
+        .bank-card:hover {
+            border-color: rgba(245, 158, 11, 0.45);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 15px rgba(245, 158, 11, 0.14);
+        }
         .neon-border-glow {
             box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
         }
@@ -115,7 +102,7 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col antialiased selection:bg-emerald-500 selection:text-slate-950">
 
-    <!-- APP UPDATE NOTIFICATION BANNER (Triggered when sw.js updates) -->
+    <!-- SERVICE WORKER UPDATE BANNER -->
     <div id="sw-update-banner" class="hidden sticky top-0 z-50 bg-gradient-to-r from-cyan-600 via-emerald-600 to-indigo-600 text-white px-4 py-2.5 shadow-xl text-xs font-semibold flex items-center justify-between gap-3">
         <div class="flex items-center gap-2">
             <i class="fa-solid fa-arrows-rotate animate-spin text-sm"></i>
@@ -128,51 +115,56 @@
 
     <!-- APP HEADER -->
     <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+
             <!-- Logo & Title -->
-            <div class="flex items-center gap-3">
-                <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/40 neon-border-glow">
-                    <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                        <circle cx="12" cy="11" r="3"/>
-                        <path d="M12 14v3"/>
-                    </svg>
-                </div>
-                <div>
+            <div class="flex items-center gap-3 min-w-0">
+                <img src="./icon.svg" alt="Shyan's Vault Logo" class="w-10 h-10 rounded-xl border border-emerald-500/40 neon-border-glow shrink-0" />
+                <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <h1 class="font-bold text-lg tracking-tight bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent truncate">
                             Shyan's Vault
                         </h1>
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v2.1</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v3.0</span>
                     </div>
-                    <div class="flex items-center gap-2 text-[10px] text-slate-400">
-                        <span class="uppercase tracking-widest font-semibold text-slate-400">Personal Vault</span>
-                        <span class="text-slate-600">•</span>
-                        <span id="storage-status-chip" class="flex items-center gap-1 text-emerald-400 font-mono">
-                            <i class="fa-solid fa-database text-[9px]"></i>
-                            <span id="storage-status-text">Synced</span>
+                    <div class="flex items-center gap-2 text-[10px] text-slate-400 truncate">
+                        <span id="storage-status-chip" class="flex items-center gap-1 text-emerald-400 font-mono truncate">
+                            <i class="fa-solid fa-cloud text-[9px]" id="sync-status-icon"></i>
+                            <span id="storage-status-text">Local Mode</span>
                         </span>
                     </div>
                 </div>
             </div>
 
             <!-- Header Action Controls -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button id="pwa-install-btn" class="hidden items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition-all">
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- DEDICATED BANK ACCOUNTS VAULT BUTTON -->
+                <button id="header-bank-btn" onclick="switchVaultMode(activeVaultMode === 'bank' ? 'general' : 'bank')"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 transition-all">
+                    <i class="fa-solid fa-building-columns"></i>
+                    <span id="header-bank-btn-label">Bank Accounts</span>
+                </button>
+
+                <button id="pwa-install-btn" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition-all">
                     <i class="fa-solid fa-download"></i>
-                    <span class="hidden sm:inline">Install App</span>
+                    <span class="hidden md:inline">Install</span>
+                </button>
+
+                <button id="header-auth-btn" onclick="openCloudAuthModal()" title="Cloud Sync Login"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 hover:bg-cyan-500/25 transition-all text-xs font-bold">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span id="header-auth-label" class="hidden sm:inline">Cloud Login</span>
                 </button>
 
                 <button onclick="openGeneratorModal()" title="Password Generator" class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400 hover:border-slate-700 transition-all">
                     <i class="fa-solid fa-key"></i>
                 </button>
 
-                <button onclick="openSettingsModal()" title="Settings & Data Backup" class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400 hover:border-slate-700 transition-all">
+                <button onclick="openSettingsModal()" title="Settings & Backup" class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400 hover:border-slate-700 transition-all">
                     <i class="fa-solid fa-gear"></i>
                 </button>
 
-                <button onclick="lockVault()" title="Lock Vault" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-red-500/10 to-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 transition-all text-xs font-semibold">
+                <button onclick="lockVault()" title="Lock Vault" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 transition-all text-xs font-semibold">
                     <i class="fa-solid fa-lock"></i>
                     <span class="hidden md:inline">Lock</span>
                 </button>
@@ -181,13 +173,50 @@
     </header>
 
     <!-- MAIN CONTENT CONTAINER -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
+
+        <!-- VAULT MODE SWITCHER BANNER (PERSONAL VAULT vs BANK ACCOUNTS VAULT) -->
+        <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <button id="mode-general-tab" onclick="switchVaultMode('general')"
+                class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 transition-all">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Credentials Vault</span>
+                <span id="general-count-badge" class="px-2 py-0.5 rounded-full text-[10px] bg-slate-950/20">0</span>
+            </button>
+            <button id="mode-bank-tab" onclick="switchVaultMode('bank')"
+                class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 text-amber-300 hover:bg-slate-800/70 transition-all">
+                <i class="fa-solid fa-building-columns"></i>
+                <span>Bank Accounts Vault</span>
+                <span id="bank-count-badge" class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300">0</span>
+            </button>
+        </div>
+
+        <!-- DEDICATED BANK VAULT HEADER BANNER (Visible only in Bank Accounts Vault) -->
+        <div id="bank-vault-banner" class="hidden rounded-2xl border border-amber-500/35 bg-gradient-to-r from-amber-500/15 via-slate-900 to-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 text-lg shrink-0">
+                    <i class="fa-solid fa-vault"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm sm:text-base font-extrabold text-amber-200">Dedicated Bank Accounts Vault</h2>
+                    <p class="text-xs text-slate-400">Isolated storage for Bank Names, Account Titles, Account Numbers / IBANs, Banking Usernames, Passwords & PINs.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="switchVaultMode('general')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition-all">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back to Credentials
+                </button>
+                <button onclick="openAddEntryModal()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition-all shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-plus mr-1"></i> Add Bank Account
+                </button>
+            </div>
+        </div>
 
         <!-- 7-DAY BACKUP REMINDER BANNER -->
         <div id="backup-reminder-banner" class="hidden rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 text-xs text-amber-200 font-medium">
                 <i class="fa-solid fa-triangle-exclamation text-amber-400 text-sm shrink-0"></i>
-                <span>It has been 7+ days since your last JSON backup. Export a copy so your data stays safe across devices and major updates.</span>
+                <span>Export a JSON backup or sign in to Cloud Sync so your credentials and bank accounts stay protected across devices.</span>
             </div>
             <div class="flex items-center gap-2">
                 <button onclick="exportVaultBackup()" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition-all">
@@ -200,19 +229,19 @@
         </div>
 
         <!-- CONTROLS & FILTER BAR -->
-        <div class="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+        <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
             <div class="relative flex-1">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                <input type="text" id="search-input" placeholder="Search by title, email, username or notes..." 
+                <input type="text" id="search-input" placeholder="Search by title, username, email or notes..."
                     class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-200 placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 transition-all">
                 <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
             </div>
 
-            <button onclick="openAddEntryModal()" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98]">
+            <button id="primary-add-btn" onclick="openAddEntryModal()" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98]">
                 <i class="fa-solid fa-plus text-xs"></i>
-                <span>Add Entry</span>
+                <span id="primary-add-btn-text">Add Entry</span>
             </button>
         </div>
 
@@ -231,13 +260,13 @@
 
         <!-- EMPTY STATE DISPLAY -->
         <div id="empty-state" class="hidden flex-col items-center justify-center py-16 text-center px-4">
-            <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-600 mb-4 text-2xl">
-                <i class="fa-solid fa-vault"></i>
+            <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mb-4 text-2xl">
+                <i id="empty-icon" class="fa-solid fa-vault"></i>
             </div>
             <h3 class="text-lg font-semibold text-slate-300 mb-1" id="empty-title">No entries found</h3>
-            <p class="text-sm text-slate-500 max-w-sm mb-6" id="empty-description">Get started by creating your first entry to store emails, handles, and passwords securely.</p>
+            <p class="text-sm text-slate-500 max-w-sm mb-6" id="empty-description">Get started by adding your first entry.</p>
             <button onclick="openAddEntryModal()" class="px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/20 transition-all">
-                <i class="fa-solid fa-plus mr-1.5"></i> Add First Entry
+                <i class="fa-solid fa-plus mr-1.5"></i> <span id="empty-cta-text">Add First Entry</span>
             </button>
         </div>
 
@@ -248,7 +277,7 @@
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <span>Shyan's Personal Vault &copy; 2026</span>
             <span class="flex items-center gap-2">
-                <i class="fa-solid fa-shield-halved text-emerald-500/70"></i> Dual Storage Protection (localStorage + IndexedDB)
+                <i class="fa-solid fa-shield-halved text-emerald-500/70"></i> Supabase Cloud Sync + Offline Dual Storage
             </span>
         </div>
     </footer>
@@ -260,21 +289,12 @@
     <!-- 1. LOCK SCREEN OVERLAY -->
     <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4 transition-opacity duration-300">
         <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 p-8 rounded-3xl shadow-2xl backdrop-blur-2xl flex flex-col items-center text-center relative overflow-hidden" id="lock-card">
-            <div class="absolute -top-24 -left-24 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-            <div class="w-20 h-20 mb-6 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-slate-900 to-cyan-500/20 border border-emerald-500/40 flex items-center justify-center animate-pulse-glow">
-                <svg class="w-10 h-10 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    <rect x="9" y="8" width="6" height="6" rx="1" />
-                    <path d="M12 14v3"/>
-                </svg>
-            </div>
+            <img src="./icon.svg" alt="Vault Icon" class="w-20 h-20 mb-5 rounded-2xl border border-emerald-500/40 animate-pulse-glow" />
 
             <h2 class="text-2xl font-bold tracking-tight text-slate-100 mb-1" id="lock-screen-heading">Welcome Back, Shyan</h2>
             <p class="text-xs text-slate-400 mb-6" id="lock-screen-subheading">Enter your Master Password to access your personal vault.</p>
 
-            <form id="lock-form" onsubmit="handleUnlockSubmit(event)" class="w-full flex flex-col gap-4">
+            <form id="lock-form" onsubmit="handleUnlockSubmit(event)" class="w-full flex flex-col gap-3.5">
                 <div class="relative w-full">
                     <input type="password" id="master-password-input" placeholder="Master Password" required
                         class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-center tracking-widest transition-all">
@@ -292,14 +312,80 @@
                     Incorrect password. Please try again.
                 </div>
 
-                <button type="submit" id="unlock-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98] mt-2">
+                <button type="submit" id="unlock-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98] mt-1">
                     Unlock Vault
                 </button>
             </form>
         </div>
     </div>
 
-    <!-- 2. ADD / EDIT ENTRY MODAL -->
+    <!-- 2. CLOUD AUTH MODAL (GOOGLE + EMAIL/PASSWORD) -->
+    <div id="cloud-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative">
+            <button onclick="closeCloudAuthModal()" class="absolute right-5 top-5 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center text-cyan-400">
+                    <i class="fa-solid fa-cloud"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Supabase Cloud Sync</h3>
+                    <p id="cloud-auth-subtitle" class="text-xs text-slate-400">Sign in to sync your credentials & bank accounts across devices.</p>
+                </div>
+            </div>
+
+            <!-- SIGNED-IN ACCOUNT VIEW -->
+            <div id="cloud-signed-in-box" class="hidden space-y-4">
+                <div class="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block mb-1">Connected Account</span>
+                    <p id="cloud-user-email" class="text-sm font-bold text-white break-all"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="syncAllFromSupabase()" class="py-2.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-arrows-rotate"></i><span>Sync Now</span>
+                    </button>
+                    <button type="button" onclick="migrateLocalEntriesToCloud()" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-upload"></i><span>Push Local to Cloud</span>
+                    </button>
+                </div>
+
+                <button type="button" onclick="signOutSupabase()" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold">
+                    Sign Out of Cloud
+                </button>
+            </div>
+
+            <!-- SIGN-IN / SIGN-UP FORM -->
+            <div id="cloud-signed-out-box" class="space-y-3">
+                <form onsubmit="handleCloudEmailSignIn(event)" class="space-y-3">
+                    <input id="cloud-email-input" type="email" required placeholder="you@example.com"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+                    <input id="cloud-password-input" type="password" required minlength="6" placeholder="Password (6+ characters)"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+                    <p id="cloud-auth-error" class="hidden text-xs text-rose-400"></p>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="submit" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Sign In</button>
+                        <button type="button" onclick="handleCloudEmailSignUp()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Create Account</button>
+                    </div>
+                </form>
+
+                <div class="relative my-3 text-center">
+                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-800"></div></div>
+                    <span class="relative bg-slate-900 px-3 text-[11px] uppercase text-slate-500">or</span>
+                </div>
+
+                <button type="button" onclick="signInWithGoogleSupabase()"
+                    class="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-white flex items-center justify-center gap-2 transition-all">
+                    <i class="fa-brands fa-google text-emerald-400"></i>
+                    <span>Continue with Google</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ADD / EDIT ENTRY MODAL (ADAPTS TO CREDENTIALS vs BANK ACCOUNTS) -->
     <div id="entry-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
         <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative my-8">
             <button onclick="closeEntryModal()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-100 transition-colors">
@@ -313,16 +399,17 @@
 
             <form id="entry-form" onsubmit="handleSaveEntry(event)" class="space-y-4">
                 <input type="hidden" id="entry-id">
+                <input type="hidden" id="entry-vault-type" value="general">
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">App / Service Name *</label>
+                        <label id="title-field-label" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">App / Service Name *</label>
                         <input type="text" id="entry-title" required placeholder="e.g. Instagram, Steam, Gmail"
                             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 transition-all">
                     </div>
-                    <div>
+                    <div id="category-select-wrapper">
                         <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Category *</label>
-                        <select id="entry-category" required class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 transition-all">
+                        <select id="entry-category" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 transition-all">
                             <option value="Apps">Apps</option>
                             <option value="Games">Games</option>
                             <option value="Socials">Socials</option>
@@ -331,16 +418,37 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Username / Handle</label>
-                    <div class="relative">
-                        <i class="fa-solid fa-at absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                        <input type="text" id="entry-username" placeholder="@shyan or handle"
-                            class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 transition-all">
+                <!-- BANK-SPECIFIC FIELDS -->
+                <div id="bank-specific-fields" class="hidden space-y-3 p-3.5 rounded-2xl bg-amber-500/5 border border-amber-500/25">
+                    <div>
+                        <label class="block text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1.5">Account Title / Holder Name</label>
+                        <input type="text" id="entry-account-holder" placeholder="e.g. Shyan"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-amber-400 transition-all">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1.5">Account Number / IBAN</label>
+                            <input type="text" id="entry-account-number" placeholder="PK00 XXXX 0000 1234"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 mono-font text-sm focus:outline-none focus:border-amber-400 transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1.5">ATM / App PIN</label>
+                            <input type="password" id="entry-pin-code" placeholder="4 or 6 digit PIN"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 mono-font text-sm focus:outline-none focus:border-amber-400 transition-all">
+                        </div>
                     </div>
                 </div>
 
                 <div>
+                    <label id="username-field-label" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Username / Handle</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                        <input type="text" id="entry-username" placeholder="@shyan or Login ID"
+                            class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 transition-all">
+                    </div>
+                </div>
+
+                <div id="email-field-wrapper">
                     <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Email Address</label>
                     <div class="relative">
                         <i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
@@ -353,7 +461,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Password</label>
-                        <button type="button" onclick="generatePasswordForForm()" class="text-xs text-emerald-400 hover:underline flex items-center gap-1">
+                        <button type="button" onclick="openGeneratorModal()" class="text-xs text-emerald-400 hover:underline flex items-center gap-1">
                             <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> Generate
                         </button>
                     </div>
@@ -373,8 +481,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Small Notepad / Recovery Notes</label>
-                    <textarea id="entry-notes" rows="3" placeholder="Security questions, 2FA recovery codes, pin codes, or notes..."
+                    <label id="notes-field-label" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Small Notepad / Recovery Notes</label>
+                    <textarea id="entry-notes" rows="3" placeholder="Security questions, branch code, 2FA recovery codes, or notes..."
                         class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 transition-all resize-y"></textarea>
                 </div>
 
@@ -400,7 +508,7 @@
         </div>
     </div>
 
-    <!-- 3. VIEW DETAIL / NOTEPAD MODAL -->
+    <!-- 4. VIEW DETAIL / NOTEPAD MODAL -->
     <div id="view-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
         <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative my-8">
             <button onclick="closeViewModal()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-100 transition-colors">
@@ -409,7 +517,7 @@
 
             <div class="flex items-center gap-3 mb-6">
                 <div id="view-icon-bg" class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
-                    S
+                    <i class="fa-solid fa-vault"></i>
                 </div>
                 <div>
                     <h3 id="view-title" class="text-xl font-bold text-slate-100">Entry Title</h3>
@@ -417,13 +525,33 @@
                 </div>
             </div>
 
-            <div class="space-y-3.5">
+            <div class="space-y-3">
+                <div id="view-holder-container" class="hidden bg-slate-950 p-3 rounded-xl border border-amber-500/25 flex items-center justify-between">
+                    <div>
+                        <span class="text-[10px] text-amber-400 uppercase font-semibold block">Account Title / Holder</span>
+                        <span id="view-holder" class="text-sm font-medium text-slate-200"></span>
+                    </div>
+                    <button onclick="copyFieldFromView('view-holder', 'Account Title')" class="p-2 text-slate-400 hover:text-amber-300 rounded-lg hover:bg-slate-900">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+
+                <div id="view-accnum-container" class="hidden bg-slate-950 p-3 rounded-xl border border-amber-500/25 flex items-center justify-between">
+                    <div>
+                        <span class="text-[10px] text-amber-400 uppercase font-semibold block">Account Number / IBAN</span>
+                        <span id="view-accnum" class="text-sm font-medium text-slate-200 mono-font"></span>
+                    </div>
+                    <button onclick="copyFieldFromView('view-accnum', 'Account Number')" class="p-2 text-slate-400 hover:text-amber-300 rounded-lg hover:bg-slate-900">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+
                 <div id="view-username-container" class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between">
                     <div>
-                        <span class="text-[10px] text-slate-500 uppercase font-semibold block">Username / Handle</span>
+                        <span class="text-[10px] text-slate-500 uppercase font-semibold block">Username / Login ID</span>
                         <span id="view-username" class="text-sm font-medium text-slate-200"></span>
                     </div>
-                    <button onclick="copyFieldFromView('view-username', 'Username')" class="p-2 text-slate-400 hover:text-emerald-400 rounded-lg hover:bg-slate-900 transition-all">
+                    <button onclick="copyFieldFromView('view-username', 'Username')" class="p-2 text-slate-400 hover:text-emerald-400 rounded-lg hover:bg-slate-900">
                         <i class="fa-regular fa-copy"></i>
                     </button>
                 </div>
@@ -433,7 +561,7 @@
                         <span class="text-[10px] text-slate-500 uppercase font-semibold block">Email</span>
                         <span id="view-email" class="text-sm font-medium text-slate-200"></span>
                     </div>
-                    <button onclick="copyFieldFromView('view-email', 'Email')" class="p-2 text-slate-400 hover:text-emerald-400 rounded-lg hover:bg-slate-900 transition-all">
+                    <button onclick="copyFieldFromView('view-email', 'Email')" class="p-2 text-slate-400 hover:text-emerald-400 rounded-lg hover:bg-slate-900">
                         <i class="fa-regular fa-copy"></i>
                     </button>
                 </div>
@@ -444,18 +572,28 @@
                         <span id="view-password" class="text-sm font-medium text-slate-200 mono-font tracking-wider"></span>
                     </div>
                     <div class="flex items-center gap-1">
-                        <button onclick="toggleViewPasswordMask()" class="p-2 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-900 transition-all">
+                        <button onclick="toggleViewPasswordMask()" class="p-2 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-900">
                             <i class="fa-solid fa-eye text-xs" id="view-pwd-toggle-icon"></i>
                         </button>
-                        <button onclick="copyPasswordFromView()" class="p-2 text-slate-400 hover:text-emerald-400 rounded-lg hover:bg-slate-900 transition-all">
+                        <button onclick="copyPasswordFromView()" class="p-2 text-slate-400 hover:text-emerald-400 rounded-lg hover:bg-slate-900">
                             <i class="fa-regular fa-copy"></i>
                         </button>
                     </div>
                 </div>
 
+                <div id="view-pin-container" class="hidden bg-slate-950 p-3 rounded-xl border border-amber-500/25 flex items-center justify-between">
+                    <div>
+                        <span class="text-[10px] text-amber-400 uppercase font-semibold block">ATM / App PIN</span>
+                        <span id="view-pin" class="text-sm font-medium text-slate-200 mono-font tracking-widest"></span>
+                    </div>
+                    <button onclick="copyPinFromView()" class="p-2 text-slate-400 hover:text-amber-300 rounded-lg hover:bg-slate-900">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+
                 <div>
                     <span class="text-[10px] text-slate-500 uppercase font-semibold block mb-1">Notepad / Notes</span>
-                    <div id="view-notes" class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-300 min-h-[80px] whitespace-pre-wrap leading-relaxed mono-font">
+                    <div id="view-notes" class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-300 min-h-[70px] whitespace-pre-wrap leading-relaxed mono-font">
                         No notes recorded.
                     </div>
                 </div>
@@ -466,10 +604,10 @@
                     <i class="fa-solid fa-trash-can mr-1.5"></i> Delete
                 </button>
                 <div class="flex items-center gap-2">
-                    <button onclick="closeViewModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700 transition-all">
+                    <button onclick="closeViewModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700">
                         Close
                     </button>
-                    <button onclick="editEntryFromView()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-all">
+                    <button onclick="editEntryFromView()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400">
                         <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
                     </button>
                 </div>
@@ -477,10 +615,10 @@
         </div>
     </div>
 
-    <!-- 4. PASSWORD GENERATOR MODAL -->
+    <!-- 5. PASSWORD GENERATOR MODAL -->
     <div id="generator-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative">
-            <button onclick="closeGeneratorModal()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-100 transition-colors">
+            <button onclick="closeGeneratorModal()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-100">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
 
@@ -491,7 +629,7 @@
 
             <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex items-center justify-between mb-5">
                 <span id="gen-result" class="mono-font text-base sm:text-lg font-semibold text-emerald-400 tracking-wider break-all select-all"></span>
-                <button onclick="copyGeneratedPassword()" class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition-all shrink-0 ml-2">
+                <button onclick="copyGeneratedPassword()" class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 shrink-0 ml-2">
                     <i class="fa-regular fa-copy"></i>
                 </button>
             </div>
@@ -527,20 +665,20 @@
             </div>
 
             <div class="flex gap-3 pt-6 mt-4 border-t border-slate-800">
-                <button onclick="updateGenerator()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-all">
+                <button onclick="updateGenerator()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
                     <i class="fa-solid fa-rotate-right mr-1"></i> Regenerate
                 </button>
-                <button onclick="copyAndUseGeneratedPassword()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-bold transition-all">
+                <button onclick="copyGeneratedPassword(); closeGeneratorModal();" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-bold">
                     Copy Password
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- 5. SETTINGS & BACKUP EXPORT/IMPORT MODAL -->
+    <!-- 6. SETTINGS & BACKUP EXPORT/IMPORT MODAL -->
     <div id="settings-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
         <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative my-8">
-            <button onclick="closeSettingsModal()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-100 transition-colors">
+            <button onclick="closeSettingsModal()" class="absolute right-5 top-5 text-slate-400 hover:text-slate-100">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
 
@@ -549,56 +687,31 @@
                 <span>Settings & Vault Protection</span>
             </h3>
 
-            <div class="space-y-6">
+            <div class="space-y-5">
                 <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-                        <span>Storage & Protection Status</span>
-                        <span class="text-emerald-400 text-[10px] font-mono">v2.1 Dual-Mirror</span>
-                    </h4>
-                    <div class="grid grid-cols-2 gap-3 text-xs mb-3">
-                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-                            <span class="text-[10px] text-slate-500 block">LOCALSTORAGE</span>
-                            <span id="ls-status-val" class="font-bold text-slate-200">Active</span>
-                        </div>
-                        <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
-                            <span class="text-[10px] text-slate-500 block">INDEXEDDB MIRROR</span>
-                            <span id="idb-status-val" class="font-bold text-emerald-400">Synced</span>
-                        </div>
-                    </div>
-                    <p id="last-backup-status" class="text-[11px] text-slate-400 mb-1.5">Last backup: Never</p>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">
-                        Your vault data is mirrored across `localStorage` and `IndexedDB`. Updating code on GitHub does not wipe your saved entries.
-                    </p>
-                </div>
-
-                <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Security Settings</h4>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Local Master Lock Password</h4>
                     <form onsubmit="handleChangeMasterPassword(event)" class="space-y-3">
-                        <div>
-                            <input type="password" id="change-old-pwd" required placeholder="Current Master Password"
-                                class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <div>
-                            <input type="password" id="change-new-pwd" required placeholder="New Master Password"
-                                class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/20 transition-all">
+                        <input type="password" id="change-old-pwd" required placeholder="Current Master Password"
+                            class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500">
+                        <input type="password" id="change-new-pwd" required placeholder="New Master Password"
+                            class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/20">
                             Update Master Password
                         </button>
                     </form>
                 </div>
 
                 <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Backup & Device Transfer</h4>
-                    <p class="text-xs text-slate-500 mb-4">Export your entries to a JSON backup file or restore onto another device without wiping your current master password.</p>
-                    
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">JSON Backup & Restore</h4>
+                    <p id="last-backup-status" class="text-[11px] text-slate-500 mb-3">Last backup: Never</p>
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button onclick="exportVaultBackup()" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 text-xs font-semibold transition-all">
+                        <button onclick="exportVaultBackup()" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 text-xs font-semibold">
                             <i class="fa-solid fa-file-export text-emerald-400"></i>
                             <span>Export Backup (JSON)</span>
                         </button>
-                        
-                        <label class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer transition-all">
+
+                        <label class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
                             <i class="fa-solid fa-file-import text-cyan-400"></i>
                             <span>Import Backup File</span>
                             <input type="file" id="import-file-input" accept=".json" onchange="importVaultBackup(event)" class="hidden">
@@ -615,13 +728,17 @@
         </div>
     </div>
 
-    <!-- TOAST NOTIFICATION CONTAINER -->
+    <!-- TOAST CONTAINER -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ========================================== -->
-    <!-- JAVASCRIPT LOGIC & DUAL-STORAGE ENGINE     -->
+    <!-- JAVASCRIPT LOGIC & SUPABASE CLOUD SYNC     -->
     <!-- ========================================== -->
     <script>
+        const SUPABASE_URL = "https://wpglwmkncprjtevlhrva.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_TCBRgonkjrkTsgmp1_FlzQ_sXo6fBkW";
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
         const LS_ENTRIES_KEY = "shyans_vault_entries_v1";
         const LS_MASTER_HASH_KEY = "shyans_vault_master_hash_v1";
         const LS_LAST_BACKUP_KEY = "shyans_vault_last_backup_v1";
@@ -631,11 +748,13 @@
         const IDB_STORE_ENTRIES = "entries";
         const IDB_STORE_SETTINGS = "settings";
 
-        const CATEGORIES = ["All", "Favorites", "Apps", "Games", "Socials", "Others"];
+        const GENERAL_CATEGORIES = ["All", "Favorites", "Apps", "Games", "Socials", "Others"];
+        const BANK_CATEGORIES = ["All", "Favorites"];
 
         let vaultEntries = [];
         let masterHash = null;
         let isUnlocked = false;
+        let activeVaultMode = "general"; // "general" or "bank"
         let activeCategoryFilter = "All";
         let currentViewingEntryId = null;
         let isViewPasswordVisible = false;
@@ -643,30 +762,20 @@
         let activeSwRegistration = null;
         let dbInstance = null;
         let reminderDismissedThisSession = false;
+        let cloudUser = null;
 
+        // --- SHA-256 & MASTER LOCK ---
         function sha256Fallback(ascii) {
-            function rightRotate(value, amount) {
-                return (value >>> amount) | (value << (32 - amount));
-            }
-            var mathPow = Math.pow;
-            var maxWord = mathPow(2, 32);
-            var lengthProperty = 'length';
-            var i, j;
-            var result = '';
-            var words = [];
+            function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+            var mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length', i, j, result = '', words = [];
             var asciiBitLength = ascii[lengthProperty] * 8;
-            var hash = sha256Fallback.h = sha256Fallback.h || [];
-            var k = sha256Fallback.k = sha256Fallback.k || [];
-            var primeCounter = k[lengthProperty];
-
-            var isComposite = {};
+            var hash = sha256Fallback.h = sha256Fallback.h || [], k = sha256Fallback.k = sha256Fallback.k || [];
+            var primeCounter = k[lengthProperty], isComposite = {};
             for (var candidate = 2; primeCounter < 64; candidate++) {
                 if (!isComposite[candidate]) {
-                    for (i = 0; i < 300; i += candidate) {
-                        isComposite[i] = true;
-                    }
+                    for (i = 0; i < 300; i += candidate) isComposite[i] = true;
                     hash[primeCounter] = (mathPow(candidate, .5) * maxWord) | 0;
-                    k[primeCounter] = (mathPow(candidate, 1/3) * maxWord) | 0;
+                    k[primeCounter] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
                     primeCounter++;
                 }
             }
@@ -680,31 +789,18 @@
             words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
             words[words[lengthProperty]] = (asciiBitLength | 0);
             for (j = 0; j < words[lengthProperty];) {
-                var w = words.slice(j, j += 16);
-                var oldHash = hash;
+                var w = words.slice(j, j += 16), oldHash = hash;
                 hash = hash.slice(0, 8);
                 for (i = 0; i < 64; i++) {
-                    var w15 = w[i - 15], w2 = w[i - 2];
-                    var a = hash[0], e = hash[4];
-                    var temp1 = hash[7]
-                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
-                        + ((e & hash[5]) ^ ((~e) & hash[6]))
-                        + k[i]
-                        + (w[i] = (i < 16) ? w[i] : (
-                                w[i - 16]
-                                + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
-                                + w[i - 7]
-                                + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
-                            ) | 0
-                        );
-                    var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
-                        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+                    var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+                    var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
                     hash = [(temp1 + temp2) | 0].concat(hash);
                     hash[4] = (hash[4] + temp1) | 0;
                 }
-                for (i = 0; i < 8; i++) {
-                    hash[i] = (hash[i] + oldHash[i]) | 0;
-                }
+                for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
             }
             for (i = 0; i < 8; i++) {
                 for (j = 3; j >= 0; j--) {
@@ -718,48 +814,28 @@
         async function hashPassword(pwd) {
             const salted = String(pwd || '').trim() + "_shyans_vault_salt_2026";
             try {
-                if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
-                    const encoder = new TextEncoder();
-                    const data = encoder.encode(salted);
+                if (window.crypto?.subtle?.digest) {
+                    const data = new TextEncoder().encode(salted);
                     const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-                    const hashArray = Array.from(new Uint8Array(hashBuffer));
-                    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
                 }
-            } catch (err) {
-                console.warn("Subtle crypto unavailable, using JS SHA-256 fallback", err);
-            }
+            } catch {}
             return sha256Fallback(salted);
         }
 
+        // --- INDEXEDDB DUAL STORAGE ---
         function initIndexedDB() {
             return new Promise((resolve) => {
                 if (!window.indexedDB) return resolve(null);
                 const request = indexedDB.open(IDB_NAME, IDB_VERSION);
                 request.onupgradeneeded = (e) => {
                     const db = e.target.result;
-                    if (!db.objectStoreNames.contains(IDB_STORE_ENTRIES)) {
-                        db.createObjectStore(IDB_STORE_ENTRIES, { keyPath: "id" });
-                    }
-                    if (!db.objectStoreNames.contains(IDB_STORE_SETTINGS)) {
-                        db.createObjectStore(IDB_STORE_SETTINGS, { keyPath: "key" });
-                    }
+                    if (!db.objectStoreNames.contains(IDB_STORE_ENTRIES)) db.createObjectStore(IDB_STORE_ENTRIES, { keyPath: "id" });
+                    if (!db.objectStoreNames.contains(IDB_STORE_SETTINGS)) db.createObjectStore(IDB_STORE_SETTINGS, { keyPath: "key" });
                 };
-                request.onsuccess = (e) => {
-                    dbInstance = e.target.result;
-                    resolve(dbInstance);
-                };
+                request.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
                 request.onerror = () => resolve(null);
             });
-        }
-
-        function idbDeleteEntry(id) {
-            if (!dbInstance) return;
-            try {
-                const tx = dbInstance.transaction(IDB_STORE_ENTRIES, "readwrite");
-                tx.objectStore(IDB_STORE_ENTRIES).delete(id);
-            } catch (err) {
-                console.error("IDB Delete Entry Error", err);
-            }
         }
 
         function idbSaveAllEntries(entries) {
@@ -769,9 +845,7 @@
                 const store = tx.objectStore(IDB_STORE_ENTRIES);
                 store.clear();
                 entries.forEach(item => store.put(item));
-            } catch (err) {
-                console.error("IDB Save All Entries Error", err);
-            }
+            } catch {}
         }
 
         function idbSaveSetting(key, value) {
@@ -779,9 +853,7 @@
             try {
                 const tx = dbInstance.transaction(IDB_STORE_SETTINGS, "readwrite");
                 tx.objectStore(IDB_STORE_SETTINGS).put({ key, value, timestamp: Date.now() });
-            } catch (err) {
-                console.error("IDB Save Setting Error", err);
-            }
+            } catch {}
         }
 
         function idbGetAllEntries() {
@@ -792,9 +864,7 @@
                     const req = tx.objectStore(IDB_STORE_ENTRIES).getAll();
                     req.onsuccess = () => resolve(req.result || []);
                     req.onerror = () => resolve([]);
-                } catch (err) {
-                    resolve([]);
-                }
+                } catch { resolve([]); }
             });
         }
 
@@ -806,27 +876,32 @@
                     const req = tx.objectStore(IDB_STORE_SETTINGS).get(key);
                     req.onsuccess = () => resolve(req.result ? req.result.value : null);
                     req.onerror = () => resolve(null);
-                } catch (err) {
-                    resolve(null);
-                }
+                } catch { resolve(null); }
             });
         }
 
-        async function syncAndLoadVaultData() {
+        function normalizeEntry(raw) {
+            return {
+                id: raw.id || crypto.randomUUID(),
+                vaultType: raw.vaultType || raw.vault_type || (raw.category === "Bank Accounts" ? "bank" : "general"),
+                title: raw.title || "",
+                category: raw.category || "Apps",
+                accountHolder: raw.accountHolder || raw.account_holder || "",
+                accountNumber: raw.accountNumber || raw.account_number || "",
+                username: raw.username || "",
+                email: raw.email || "",
+                password: raw.password || "",
+                pinCode: raw.pinCode || raw.pin_code || "",
+                notes: raw.notes || "",
+                isFavorite: !!(raw.isFavorite ?? raw.is_favorite),
+                createdAt: raw.createdAt || Date.now()
+            };
+        }
+
+        async function loadLocalVaultData() {
             await initIndexedDB();
-
-            if (navigator.storage && navigator.storage.persist) {
-                navigator.storage.persist().then(granted => {
-                    const statusText = document.getElementById('storage-status-text');
-                    if (statusText) {
-                        statusText.textContent = granted ? "Protected & Synced" : "Synced";
-                    }
-                }).catch(() => {});
-            }
-
             let lsHash = localStorage.getItem(LS_MASTER_HASH_KEY);
             let idbHash = await idbGetSetting("master_hash");
-
             if (lsHash) {
                 masterHash = lsHash;
                 if (!idbHash) idbSaveSetting("master_hash", lsHash);
@@ -835,43 +910,21 @@
                 localStorage.setItem(LS_MASTER_HASH_KEY, idbHash);
             }
 
-            let lsBackup = localStorage.getItem(LS_LAST_BACKUP_KEY);
-            let idbBackup = await idbGetSetting("last_backup");
-            if (!lsBackup && idbBackup) {
-                localStorage.setItem(LS_LAST_BACKUP_KEY, String(idbBackup));
-            } else if (lsBackup && !idbBackup) {
-                idbSaveSetting("last_backup", Number(lsBackup));
-            }
-
             let lsEntries = [];
             try {
                 const raw = localStorage.getItem(LS_ENTRIES_KEY);
                 if (raw) lsEntries = JSON.parse(raw);
-            } catch (e) {
-                lsEntries = [];
-            }
-
+            } catch {}
             let idbEntries = await idbGetAllEntries();
 
-            if (lsEntries.length > 0 && idbEntries.length === 0) {
-                vaultEntries = lsEntries;
-                idbSaveAllEntries(vaultEntries);
-            } else if (idbEntries.length > 0 && lsEntries.length === 0) {
-                vaultEntries = idbEntries;
-                localStorage.setItem(LS_ENTRIES_KEY, JSON.stringify(vaultEntries));
-            } else if (lsEntries.length > 0 && idbEntries.length > 0) {
-                const entryMap = new Map();
-                idbEntries.forEach(item => entryMap.set(item.id, item));
-                lsEntries.forEach(item => entryMap.set(item.id, item));
-                vaultEntries = Array.from(entryMap.values());
-                saveEntriesToDualStorage();
-            } else {
-                vaultEntries = getSampleInitialEntries();
-                saveEntriesToDualStorage();
-            }
+            const entryMap = new Map();
+            idbEntries.forEach(item => entryMap.set(item.id, normalizeEntry(item)));
+            lsEntries.forEach(item => entryMap.set(item.id, normalizeEntry(item)));
+            vaultEntries = Array.from(entryMap.values());
+            saveEntriesToLocalMirror();
         }
 
-        function saveEntriesToDualStorage() {
+        function saveEntriesToLocalMirror() {
             localStorage.setItem(LS_ENTRIES_KEY, JSON.stringify(vaultEntries));
             idbSaveAllEntries(vaultEntries);
         }
@@ -882,157 +935,244 @@
             idbSaveSetting("master_hash", hash);
         }
 
-        function saveLastBackupTimestamp(ts) {
-            localStorage.setItem(LS_LAST_BACKUP_KEY, String(ts));
-            idbSaveSetting("last_backup", ts);
+        // --- SUPABASE AUTH & CLOUD SYNC ---
+        function handleSupabaseUser(user) {
+            cloudUser = user;
+            const statusText = document.getElementById("storage-status-text");
+            const authLabel = document.getElementById("header-auth-label");
+            const signedInBox = document.getElementById("cloud-signed-in-box");
+            const signedOutBox = document.getElementById("cloud-signed-out-box");
+
+            if (user) {
+                statusText.textContent = `Cloud Synced (${user.email})`;
+                authLabel.textContent = "Cloud Active";
+                signedInBox.classList.remove("hidden");
+                signedOutBox.classList.add("hidden");
+                document.getElementById("cloud-user-email").textContent = user.email || "Signed in";
+                syncAllFromSupabase();
+            } else {
+                statusText.textContent = "Local Mode (Sign in to sync)";
+                authLabel.textContent = "Cloud Login";
+                signedInBox.classList.add("hidden");
+                signedOutBox.classList.remove("hidden");
+            }
         }
 
-        function getLastBackupTimestamp() {
-            const raw = localStorage.getItem(LS_LAST_BACKUP_KEY);
-            return raw ? Number(raw) : null;
+        async function syncAllFromSupabase() {
+            if (!cloudUser) return;
+            const { data, error } = await sb
+                .from("vault_items")
+                .select("*")
+                .eq("user_id", cloudUser.id);
+
+            if (error) {
+                showToast("Cloud sync notice: " + error.message, "error");
+                return;
+            }
+
+            if (Array.isArray(data)) {
+                vaultEntries = data.map(normalizeEntry);
+                saveEntriesToLocalMirror();
+                renderEntries();
+            }
         }
 
-        function getSampleInitialEntries() {
-            return [
-                {
-                    id: crypto.randomUUID(),
-                    title: "Instagram",
-                    category: "Socials",
-                    email: "shyan@example.com",
-                    username: "@shyan_official",
-                    password: "SamplePassword123!",
-                    notes: "2FA recovery codes saved in mobile notes.",
-                    isFavorite: true,
-                    createdAt: Date.now()
-                },
-                {
-                    id: crypto.randomUUID(),
-                    title: "Steam",
-                    category: "Games",
-                    email: "shyan.gamer@gmail.com",
-                    username: "ShyanGamer99",
-                    password: "SteamVaultPass#2026",
-                    notes: "Steam Guard enabled on personal phone.",
-                    isFavorite: true,
-                    createdAt: Date.now()
-                },
-                {
-                    id: crypto.randomUUID(),
-                    title: "Gmail",
-                    category: "Apps",
-                    email: "shyan.personal@gmail.com",
-                    username: "shyan.personal",
-                    password: "PrimaryGoogleAccountPwd!",
-                    notes: "Primary account for all work and credentials.",
-                    isFavorite: false,
-                    createdAt: Date.now()
-                }
-            ];
+        async function upsertEntryToSupabase(entry) {
+            if (!cloudUser) return;
+            const payload = {
+                id: entry.id,
+                user_id: cloudUser.id,
+                vault_type: entry.vaultType,
+                title: entry.title,
+                category: entry.category,
+                account_holder: entry.accountHolder || "",
+                account_number: entry.accountNumber || "",
+                username: entry.username || "",
+                email: entry.email || "",
+                password: entry.password || "",
+                pin_code: entry.pinCode || "",
+                notes: entry.notes || "",
+                is_favorite: !!entry.isFavorite,
+                updated_at: new Date().toISOString()
+            };
+            const { error } = await sb.from("vault_items").upsert(payload);
+            if (error) showToast("Cloud save error: " + error.message, "error");
         }
 
+        async function deleteEntryFromSupabase(id) {
+            if (!cloudUser) return;
+            await sb.from("vault_items").delete().eq("id", id).eq("user_id", cloudUser.id);
+        }
+
+        async function migrateLocalEntriesToCloud() {
+            if (!cloudUser) return;
+            if (vaultEntries.length === 0) {
+                showToast("No local entries to push.");
+                return;
+            }
+            for (const entry of vaultEntries) {
+                await upsertEntryToSupabase(entry);
+            }
+            await syncAllFromSupabase();
+            showToast(`Synced ${vaultEntries.length} entries to Supabase Cloud!`);
+        }
+
+        function openCloudAuthModal() {
+            const m = document.getElementById("cloud-auth-modal");
+            m.classList.remove("hidden");
+            m.classList.add("flex");
+        }
+
+        function closeCloudAuthModal() {
+            const m = document.getElementById("cloud-auth-modal");
+            m.classList.add("hidden");
+            m.classList.remove("flex");
+        }
+
+        async function handleCloudEmailSignIn(e) {
+            e.preventDefault();
+            const email = document.getElementById("cloud-email-input").value.trim();
+            const password = document.getElementById("cloud-password-input").value;
+            const errEl = document.getElementById("cloud-auth-error");
+            errEl.classList.add("hidden");
+            const { error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) {
+                errEl.textContent = error.message;
+                errEl.classList.remove("hidden");
+            } else {
+                closeCloudAuthModal();
+                showToast("Signed in to Cloud Sync!");
+            }
+        }
+
+        async function handleCloudEmailSignUp() {
+            const email = document.getElementById("cloud-email-input").value.trim();
+            const password = document.getElementById("cloud-password-input").value;
+            const errEl = document.getElementById("cloud-auth-error");
+            errEl.classList.add("hidden");
+            const { error } = await sb.auth.signUp({ email, password });
+            if (error) {
+                errEl.textContent = error.message;
+                errEl.classList.remove("hidden");
+            } else {
+                closeCloudAuthModal();
+                showToast("Cloud account created!");
+            }
+        }
+
+        async function signInWithGoogleSupabase() {
+            const { error } = await sb.auth.signInWithOAuth({
+                provider: "google",
+                options: { redirectTo: window.location.href.split("#")[0] }
+            });
+            if (error) showToast(error.message, "error");
+        }
+
+        async function signOutSupabase() {
+            await sb.auth.signOut();
+            closeCloudAuthModal();
+            showToast("Signed out of Cloud");
+        }
+
+        // --- INIT ---
         window.addEventListener('DOMContentLoaded', async () => {
             setupPWAAndServiceWorker();
-            renderCategoryPills();
             setupSearchListener();
             updateGenerator();
-
-            await syncAndLoadVaultData();
+            await loadLocalVaultData();
             updateBackupReminderUI();
 
-            if (!masterHash) {
-                showSetupScreen();
-            } else {
-                showLockScreen();
-            }
+            const { data: { session } } = await sb.auth.getSession();
+            handleSupabaseUser(session?.user || null);
+            sb.auth.onAuthStateChange((_ev, session) => handleSupabaseUser(session?.user || null));
+
+            if (!masterHash) showSetupScreen();
+            else showLockScreen();
         });
 
         function setupPWAAndServiceWorker() {
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-                    .then(reg => {
-                        activeSwRegistration = reg;
-                        reg.addEventListener('updatefound', () => {
-                            const newWorker = reg.installing;
-                            if (newWorker) {
-                                newWorker.addEventListener('statechange', () => {
-                                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                        document.getElementById('sw-update-banner')?.classList.remove('hidden');
-                                    }
-                                });
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+                    activeSwRegistration = reg;
+                    reg.addEventListener('updatefound', () => {
+                        const nw = reg.installing;
+                        nw?.addEventListener('statechange', () => {
+                            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                                document.getElementById('sw-update-banner')?.classList.remove('hidden');
                             }
                         });
-                    })
-                    .catch(err => console.log('ServiceWorker notice:', err));
+                    });
+                }).catch(() => {});
             }
 
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
                 deferredPrompt = e;
                 const installBtn = document.getElementById('pwa-install-btn');
-                if (installBtn) {
-                    installBtn.classList.remove('hidden');
-                    installBtn.classList.add('flex');
-                    installBtn.onclick = async () => {
-                        if (deferredPrompt) {
-                            deferredPrompt.prompt();
-                            const { outcome } = await deferredPrompt.userChoice;
-                            if (outcome === 'accepted') {
-                                installBtn.classList.add('hidden');
-                            }
-                            deferredPrompt = null;
-                        }
-                    };
-                }
+                installBtn.classList.remove('hidden');
+                installBtn.classList.add('flex');
+                installBtn.onclick = async () => {
+                    if (!deferredPrompt) return;
+                    deferredPrompt.prompt();
+                    await deferredPrompt.userChoice;
+                    installBtn.classList.add('hidden');
+                    deferredPrompt = null;
+                };
             });
         }
 
         function reloadServiceWorker() {
-            if (activeSwRegistration && activeSwRegistration.waiting) {
-                activeSwRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
-            }
+            if (activeSwRegistration?.waiting) activeSwRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
             window.location.reload();
         }
 
-        function updateBackupReminderUI() {
-            const lastBackup = getLastBackupTimestamp();
-            const banner = document.getElementById('backup-reminder-banner');
-            const statusEl = document.getElementById('last-backup-status');
+        // --- VAULT MODE SWITCHER (CREDENTIALS VAULT vs BANK ACCOUNTS VAULT) ---
+        function switchVaultMode(mode) {
+            activeVaultMode = mode;
+            activeCategoryFilter = "All";
 
-            if (statusEl) {
-                statusEl.textContent = lastBackup
-                    ? `Last backup: ${new Date(lastBackup).toLocaleDateString()}`
-                    : "Last backup: Never";
-            }
+            const genTab = document.getElementById("mode-general-tab");
+            const bankTab = document.getElementById("mode-bank-tab");
+            const bankBanner = document.getElementById("bank-vault-banner");
+            const headerBankBtn = document.getElementById("header-bank-btn");
+            const headerBankLabel = document.getElementById("header-bank-btn-label");
+            const addBtn = document.getElementById("primary-add-btn");
+            const addBtnText = document.getElementById("primary-add-btn-text");
+            const searchInput = document.getElementById("search-input");
 
-            if (!banner) return;
-            const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-            const isOverdue = !lastBackup || (Date.now() - lastBackup) > sevenDaysMs;
-
-            if (isOverdue && !reminderDismissedThisSession) {
-                banner.classList.remove('hidden');
+            if (mode === "bank") {
+                genTab.className = "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 text-slate-400 hover:bg-slate-800/70 transition-all";
+                bankTab.className = "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 transition-all";
+                bankBanner.classList.remove("hidden");
+                headerBankBtn.className = "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition-all";
+                headerBankLabel.textContent = "Credentials Vault";
+                addBtn.className = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition-all";
+                addBtnText.textContent = "Add Bank Account";
+                searchInput.placeholder = "Search bank name, account holder, account number, username...";
             } else {
-                banner.classList.add('hidden');
+                genTab.className = "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 transition-all";
+                bankTab.className = "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 text-amber-300 hover:bg-slate-800/70 transition-all";
+                bankBanner.classList.add("hidden");
+                headerBankBtn.className = "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 transition-all";
+                headerBankLabel.textContent = "Bank Accounts";
+                addBtn.className = "flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all";
+                addBtnText.textContent = "Add Entry";
+                searchInput.placeholder = "Search by title, username, email or notes...";
             }
+
+            renderEntries();
         }
 
-        function dismissBackupReminder() {
-            reminderDismissedThisSession = true;
-            document.getElementById('backup-reminder-banner')?.classList.add('hidden');
-        }
-
+        // --- LOCK SCREEN ---
         function showSetupScreen() {
             const lockScreen = document.getElementById('lock-screen');
             document.getElementById('lock-screen-heading').textContent = "Welcome, Shyan!";
             document.getElementById('lock-screen-subheading').textContent = "Create your Master Password to protect your personal vault.";
             document.getElementById('confirm-password-container').classList.remove('hidden');
             document.getElementById('confirm-password-input').required = true;
-            document.getElementById('master-password-input').value = '';
-            document.getElementById('confirm-password-input').value = '';
             document.getElementById('unlock-btn').textContent = "Create Vault & Unlock";
-            document.getElementById('lock-error').classList.add('hidden');
             lockScreen.style.display = 'flex';
             lockScreen.classList.remove('hidden');
-            setTimeout(() => document.getElementById('master-password-input').focus(), 100);
         }
 
         function showLockScreen() {
@@ -1041,44 +1181,30 @@
             document.getElementById('lock-screen-subheading').textContent = "Enter your Master Password to access your personal vault.";
             document.getElementById('confirm-password-container').classList.add('hidden');
             document.getElementById('confirm-password-input').required = false;
-            document.getElementById('confirm-password-input').value = '';
-            document.getElementById('master-password-input').value = '';
             document.getElementById('unlock-btn').textContent = "Unlock Vault";
-            document.getElementById('lock-error').classList.add('hidden');
             lockScreen.style.display = 'flex';
             lockScreen.classList.remove('hidden');
-            setTimeout(() => document.getElementById('master-password-input').focus(), 100);
         }
 
         async function handleUnlockSubmit(e) {
             e.preventDefault();
-            const passwordInput = document.getElementById('master-password-input');
-            const confirmInput = document.getElementById('confirm-password-input');
+            const pwd = (document.getElementById('master-password-input').value || '').trim();
+            const confirmPwd = (document.getElementById('confirm-password-input').value || '').trim();
             const lockCard = document.getElementById('lock-card');
-            const pwd = (passwordInput.value || '').trim();
 
             if (!masterHash) {
-                const confirmPwd = (confirmInput.value || '').trim();
-                if (pwd.length < 4) {
-                    showLockError("Master password must be at least 4 characters.");
-                    return;
-                }
-                if (pwd !== confirmPwd) {
-                    showLockError("Passwords do not match.");
-                    return;
-                }
-                const newHash = await hashPassword(pwd);
-                saveMasterHashToDualStorage(newHash);
+                if (pwd.length < 4) return showLockError("Master password must be at least 4 characters.");
+                if (pwd !== confirmPwd) return showLockError("Passwords do not match.");
+                saveMasterHashToDualStorage(await hashPassword(pwd));
                 unlockSuccess();
-                showToast("Master Password created successfully!");
+                showToast("Master Password created!");
             } else {
-                const hashCheck = await hashPassword(pwd);
-                if (hashCheck === masterHash) {
+                if ((await hashPassword(pwd)) === masterHash) {
                     unlockSuccess();
                 } else {
                     lockCard.classList.add('animate-shake');
                     setTimeout(() => lockCard.classList.remove('animate-shake'), 400);
-                    showLockError("Incorrect Master Password. Access Denied.");
+                    showLockError("Incorrect Master Password.");
                 }
             }
         }
@@ -1097,7 +1223,6 @@
             document.getElementById('master-password-input').value = '';
             document.getElementById('confirm-password-input').value = '';
             document.getElementById('lock-error').classList.add('hidden');
-            renderCategoryPills();
             renderEntries();
         }
 
@@ -1107,6 +1232,7 @@
             showToast("Vault Locked");
         }
 
+        // --- RENDERING & FILTERING ---
         function getSortedEntries(entriesList) {
             return [...entriesList].sort((a, b) => {
                 if (a.isFavorite && !b.isFavorite) return -1;
@@ -1115,28 +1241,30 @@
             });
         }
 
-        function getCategoryCount(cat) {
-            if (cat === "All") return vaultEntries.length;
-            if (cat === "Favorites") return vaultEntries.filter(e => !!e.isFavorite).length;
-            return vaultEntries.filter(e => e.category === cat).length;
-        }
-
         function renderCategoryPills() {
+            const modeEntries = vaultEntries.filter(e => e.vaultType === activeVaultMode);
+            const cats = activeVaultMode === "bank" ? BANK_CATEGORIES : GENERAL_CATEGORIES;
             const container = document.getElementById('category-pills-container');
-            container.innerHTML = CATEGORIES.map(cat => {
+
+            container.innerHTML = cats.map(cat => {
                 const isActive = activeCategoryFilter === cat;
-                const count = getCategoryCount(cat);
+                const count = cat === "All"
+                    ? modeEntries.length
+                    : cat === "Favorites"
+                        ? modeEntries.filter(e => e.isFavorite).length
+                        : modeEntries.filter(e => e.category === cat).length;
+
+                const activeColor = activeVaultMode === "bank"
+                    ? "bg-amber-400 text-slate-950 font-bold"
+                    : "bg-emerald-500 text-slate-950 font-bold";
+
                 return `
-                    <button onclick="setCategoryFilter('${cat}')" 
+                    <button onclick="setCategoryFilter('${cat}')"
                         class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                            isActive 
-                            ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20' 
-                            : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                            isActive ? activeColor : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
                         }">
                         <span>${cat === "Favorites" ? "★ Favorites" : cat}</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] ${
-                            isActive ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-slate-400'
-                        }">${count}</span>
+                        <span class="px-1.5 rounded-full text-[10px] ${isActive ? 'bg-slate-950/20' : 'bg-slate-800 text-slate-400'}">${count}</span>
                     </button>
                 `;
             }).join('');
@@ -1144,7 +1272,6 @@
 
         function setCategoryFilter(category) {
             activeCategoryFilter = category;
-            renderCategoryPills();
             renderEntries();
         }
 
@@ -1158,13 +1285,17 @@
         }
 
         function clearSearch() {
-            const searchInput = document.getElementById('search-input');
-            searchInput.value = '';
+            document.getElementById('search-input').value = '';
             document.getElementById('clear-search').classList.add('hidden');
             renderEntries();
         }
 
         function renderEntries() {
+            const generalCount = vaultEntries.filter(e => e.vaultType === "general").length;
+            const bankCount = vaultEntries.filter(e => e.vaultType === "bank").length;
+            document.getElementById("general-count-badge").textContent = generalCount;
+            document.getElementById("bank-count-badge").textContent = bankCount;
+
             if (!isUnlocked) return;
             renderCategoryPills();
 
@@ -1173,16 +1304,19 @@
             const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
 
             const filtered = vaultEntries.filter(entry => {
+                if (entry.vaultType !== activeVaultMode) return false;
                 const matchesCategory =
                     activeCategoryFilter === "All" ||
                     (activeCategoryFilter === "Favorites" && !!entry.isFavorite) ||
                     entry.category === activeCategoryFilter;
 
-                const matchesSearch = !searchQuery || 
+                const matchesSearch = !searchQuery ||
                     (entry.title || '').toLowerCase().includes(searchQuery) ||
-                    (entry.username && entry.username.toLowerCase().includes(searchQuery)) ||
-                    (entry.email && entry.email.toLowerCase().includes(searchQuery)) ||
-                    (entry.notes && entry.notes.toLowerCase().includes(searchQuery));
+                    (entry.accountHolder || '').toLowerCase().includes(searchQuery) ||
+                    (entry.accountNumber || '').toLowerCase().includes(searchQuery) ||
+                    (entry.username || '').toLowerCase().includes(searchQuery) ||
+                    (entry.email || '').toLowerCase().includes(searchQuery) ||
+                    (entry.notes || '').toLowerCase().includes(searchQuery);
 
                 return matchesCategory && matchesSearch;
             });
@@ -1193,44 +1327,113 @@
                 grid.innerHTML = '';
                 emptyState.classList.remove('hidden');
                 emptyState.classList.add('flex');
-                if (searchQuery || activeCategoryFilter !== "All") {
-                    document.getElementById('empty-title').textContent = "No matching entries";
-                    document.getElementById('empty-description').textContent = "Try clearing your search query or changing category filter.";
+                if (activeVaultMode === "bank") {
+                    document.getElementById('empty-icon').className = "fa-solid fa-building-columns text-amber-400";
+                    document.getElementById('empty-title').textContent = "No bank accounts stored yet";
+                    document.getElementById('empty-description').textContent = "Add your bank names, account titles, IBANs, mobile banking usernames, passwords & PINs.";
+                    document.getElementById('empty-cta-text').textContent = "Add First Bank Account";
                 } else {
-                    document.getElementById('empty-title').textContent = "Your vault is empty";
-                    document.getElementById('empty-description').textContent = "Start by adding your apps, games, socials, and email passwords.";
+                    document.getElementById('empty-icon').className = "fa-solid fa-vault text-emerald-400";
+                    document.getElementById('empty-title').textContent = "No credentials found";
+                    document.getElementById('empty-description').textContent = "Add your apps, games, socials, and email passwords.";
+                    document.getElementById('empty-cta-text').textContent = "Add First Entry";
                 }
                 return;
             }
 
             emptyState.classList.add('hidden');
             emptyState.classList.remove('flex');
-            grid.innerHTML = sorted.map(entry => createEntryCardHTML(entry)).join('');
+            grid.innerHTML = sorted.map(entry =>
+                entry.vaultType === "bank" ? createBankCardHTML(entry) : createEntryCardHTML(entry)
+            ).join('');
+        }
+
+        function createBankCardHTML(entry) {
+            return `
+                <div class="glass-card bank-card rounded-2xl p-4 flex flex-col justify-between border-amber-500/20">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-300 shrink-0">
+                                    <i class="fa-solid fa-building-columns"></i>
+                                </div>
+                                <div class="truncate">
+                                    <h3 class="font-bold text-slate-100 text-base leading-tight truncate cursor-pointer hover:text-amber-300 transition-colors" onclick="openViewModal('${entry.id}')">
+                                        ${escapeHTML(entry.title)}
+                                    </h3>
+                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                        Bank Account
+                                    </span>
+                                </div>
+                            </div>
+                            <button onclick="toggleFavorite('${entry.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-400 shrink-0">
+                                <i class="${entry.isFavorite ? 'fa-solid fa-star text-amber-400 scale-110' : 'fa-regular fa-star'} text-base"></i>
+                            </button>
+                        </div>
+
+                        <div class="space-y-2 my-3 text-xs">
+                            ${entry.accountHolder ? `
+                                <div class="flex items-center justify-between bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800/80">
+                                    <span class="text-slate-300 truncate mr-2"><i class="fa-solid fa-id-card text-[10px] text-amber-400 mr-1.5"></i>${escapeHTML(entry.accountHolder)}</span>
+                                    <button onclick="copyToClipboard('${escapeJs(entry.accountHolder)}', 'Account Title')" class="text-slate-400 hover:text-amber-300 p-1"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                            ` : ''}
+                            ${entry.accountNumber ? `
+                                <div class="flex items-center justify-between bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800/80">
+                                    <span class="text-amber-200 mono-font truncate mr-2">${escapeHTML(entry.accountNumber)}</span>
+                                    <button onclick="copyToClipboard('${escapeJs(entry.accountNumber)}', 'Account Number')" class="text-slate-400 hover:text-amber-300 p-1"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                            ` : ''}
+                            ${entry.username ? `
+                                <div class="flex items-center justify-between bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800/80">
+                                    <span class="text-slate-400 truncate mr-2"><i class="fa-solid fa-user text-[10px] text-slate-500 mr-1.5"></i>${escapeHTML(entry.username)}</span>
+                                    <button onclick="copyToClipboard('${escapeJs(entry.username)}', 'Username')" class="text-slate-400 hover:text-emerald-400 p-1"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                            ` : ''}
+                            ${entry.password ? `
+                                <div class="flex items-center justify-between bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800/80">
+                                    <span class="mono-font text-slate-300 tracking-wider">••••••••••••</span>
+                                    <button onclick="copyToClipboard('${escapeJs(entry.password)}', 'Bank Password')" class="text-slate-400 hover:text-emerald-400 p-1"><i class="fa-solid fa-key text-[11px]"></i></button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 mt-1 border-t border-slate-800/60 text-xs">
+                        <button onclick="openViewModal('${entry.id}')" class="text-amber-300 hover:text-amber-200 text-[11px] font-semibold flex items-center gap-1.5">
+                            <i class="fa-solid fa-eye"></i><span>Full Details & PIN</span>
+                        </button>
+                        <div class="flex items-center gap-1">
+                            <button onclick="openEditModal('${entry.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800"><i class="fa-solid fa-pen text-xs"></i></button>
+                            <button onclick="deleteEntry('${entry.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
         }
 
         function createEntryCardHTML(entry) {
             const iconSymbol = getCategoryIconSymbol(entry.category, entry.title);
-            const categoryBadgeColor = getCategoryBadgeStyle(entry.category);
+            const badgeStyle = getCategoryBadgeStyle(entry.category);
 
             return `
                 <div class="glass-card rounded-2xl p-4 flex flex-col justify-between relative group">
                     <div>
                         <div class="flex items-start justify-between gap-3 mb-3">
                             <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-10 h-10 rounded-xl ${categoryBadgeColor.bg} flex items-center justify-center text-sm font-bold text-slate-100 shrink-0 border ${categoryBadgeColor.border}">
+                                <div class="w-10 h-10 rounded-xl ${badgeStyle.bg} flex items-center justify-center text-sm font-bold text-slate-100 shrink-0 border ${badgeStyle.border}">
                                     <i class="${iconSymbol}"></i>
                                 </div>
                                 <div class="truncate">
                                     <h3 class="font-bold text-slate-100 text-base leading-tight truncate cursor-pointer hover:text-emerald-400 transition-colors" onclick="openViewModal('${entry.id}')">
                                         ${escapeHTML(entry.title)}
                                     </h3>
-                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${categoryBadgeColor.badge}">
+                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${badgeStyle.badge}">
                                         ${entry.category}
                                     </span>
                                 </div>
                             </div>
-
-                            <button onclick="toggleFavorite('${entry.id}')" title="${entry.isFavorite ? 'Unstar' : 'Favorite'}" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-400 transition-all shrink-0">
+                            <button onclick="toggleFavorite('${entry.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-400 shrink-0">
                                 <i class="${entry.isFavorite ? 'fa-solid fa-star text-amber-400 scale-110' : 'fa-regular fa-star'} text-base"></i>
                             </button>
                         </div>
@@ -1239,27 +1442,19 @@
                             ${entry.username ? `
                                 <div class="flex items-center justify-between bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800/80">
                                     <span class="text-slate-400 truncate mr-2"><i class="fa-solid fa-user text-[10px] text-slate-500 mr-1.5"></i>${escapeHTML(entry.username)}</span>
-                                    <button onclick="copyToClipboard('${escapeJs(entry.username)}', 'Username')" title="Copy Username" class="text-slate-400 hover:text-emerald-400 p-1">
-                                        <i class="fa-regular fa-copy"></i>
-                                    </button>
+                                    <button onclick="copyToClipboard('${escapeJs(entry.username)}', 'Username')" class="text-slate-400 hover:text-emerald-400 p-1"><i class="fa-regular fa-copy"></i></button>
                                 </div>
                             ` : ''}
-
                             ${entry.email ? `
                                 <div class="flex items-center justify-between bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800/80">
                                     <span class="text-slate-400 truncate mr-2"><i class="fa-solid fa-envelope text-[10px] text-slate-500 mr-1.5"></i>${escapeHTML(entry.email)}</span>
-                                    <button onclick="copyToClipboard('${escapeJs(entry.email)}', 'Email')" title="Copy Email" class="text-slate-400 hover:text-emerald-400 p-1">
-                                        <i class="fa-regular fa-copy"></i>
-                                    </button>
+                                    <button onclick="copyToClipboard('${escapeJs(entry.email)}', 'Email')" class="text-slate-400 hover:text-emerald-400 p-1"><i class="fa-regular fa-copy"></i></button>
                                 </div>
                             ` : ''}
-
                             ${entry.password ? `
                                 <div class="flex items-center justify-between bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800/80">
                                     <span class="mono-font text-slate-300 font-medium tracking-wider">••••••••••••</span>
-                                    <button onclick="copyToClipboard('${escapeJs(entry.password)}', 'Password')" title="Copy Password" class="text-slate-400 hover:text-emerald-400 p-1">
-                                        <i class="fa-solid fa-key text-[11px]"></i>
-                                    </button>
+                                    <button onclick="copyToClipboard('${escapeJs(entry.password)}', 'Password')" class="text-slate-400 hover:text-emerald-400 p-1"><i class="fa-solid fa-key text-[11px]"></i></button>
                                 </div>
                             ` : ''}
                         </div>
@@ -1270,17 +1465,10 @@
                             <i class="fa-regular fa-note-sticky ${entry.notes ? 'text-cyan-400' : 'text-slate-600'}"></i>
                             <span>${entry.notes ? 'View Notes' : 'Details'}</span>
                         </button>
-
                         <div class="flex items-center gap-1">
-                            <button onclick="duplicateEntry('${entry.id}')" title="Duplicate Entry" class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-800 transition-all">
-                                <i class="fa-regular fa-clone text-xs"></i>
-                            </button>
-                            <button onclick="openEditModal('${entry.id}')" title="Edit Entry" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition-all">
-                                <i class="fa-solid fa-pen text-xs"></i>
-                            </button>
-                            <button onclick="deleteEntry('${entry.id}')" title="Delete Entry" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-all">
-                                <i class="fa-solid fa-trash-can text-xs"></i>
-                            </button>
+                            <button onclick="duplicateEntry('${entry.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-800"><i class="fa-regular fa-clone text-xs"></i></button>
+                            <button onclick="openEditModal('${entry.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800"><i class="fa-solid fa-pen text-xs"></i></button>
+                            <button onclick="deleteEntry('${entry.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800"><i class="fa-solid fa-trash-can text-xs"></i></button>
                         </div>
                     </div>
                 </div>
@@ -1297,7 +1485,6 @@
             if (t.includes('discord')) return 'fa-brands fa-discord';
             if (t.includes('youtube')) return 'fa-brands fa-youtube';
             if (t.includes('gmail') || t.includes('google')) return 'fa-brands fa-google';
-
             switch (category) {
                 case 'Apps': return 'fa-solid fa-cubes';
                 case 'Games': return 'fa-solid fa-gamepad';
@@ -1308,82 +1495,54 @@
 
         function getCategoryBadgeStyle(category) {
             switch (category) {
-                case 'Apps':
-                    return { bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', badge: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' };
-                case 'Games':
-                    return { bg: 'bg-cyan-500/10', border: 'border-cyan-500/30', badge: 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20' };
-                case 'Socials':
-                    return { bg: 'bg-indigo-500/10', border: 'border-indigo-500/30', badge: 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' };
-                default:
-                    return { bg: 'bg-slate-800/80', border: 'border-slate-700', badge: 'bg-slate-800 text-slate-400 border border-slate-700' };
+                case 'Apps': return { bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', badge: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' };
+                case 'Games': return { bg: 'bg-cyan-500/10', border: 'border-cyan-500/30', badge: 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20' };
+                case 'Socials': return { bg: 'bg-indigo-500/10', border: 'border-indigo-500/30', badge: 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' };
+                default: return { bg: 'bg-slate-800/80', border: 'border-slate-700', badge: 'bg-slate-800 text-slate-400 border border-slate-700' };
             }
         }
 
-        function toggleFavorite(id) {
+        // --- CRUD OPERATIONS ---
+        async function toggleFavorite(id) {
             const entry = vaultEntries.find(e => e.id === id);
-            if (entry) {
-                entry.isFavorite = !entry.isFavorite;
-                saveEntriesToDualStorage();
-                renderEntries();
-                showToast(entry.isFavorite ? `Pinned "${entry.title}" to Top` : `Unpinned "${entry.title}"`);
-            }
-        }
-
-        function duplicateEntry(id) {
-            const original = vaultEntries.find(e => e.id === id);
-            if (!original) return;
-            const copy = {
-                ...original,
-                id: crypto.randomUUID(),
-                title: `${original.title} (Copy)`,
-                isFavorite: false,
-                createdAt: Date.now()
-            };
-            vaultEntries.push(copy);
-            saveEntriesToDualStorage();
+            if (!entry) return;
+            entry.isFavorite = !entry.isFavorite;
+            saveEntriesToLocalMirror();
             renderEntries();
-            showToast(`Duplicated "${original.title}"`);
+            await upsertEntryToSupabase(entry);
+            showToast(entry.isFavorite ? `Pinned "${entry.title}"` : `Unpinned "${entry.title}"`);
         }
 
-        function updatePasswordStrength() {
-            const pwd = document.getElementById('entry-password').value || '';
-            const bar = document.getElementById('pwd-strength-bar');
-            const label = document.getElementById('pwd-strength-label');
+        async function duplicateEntry(id) {
+            const orig = vaultEntries.find(e => e.id === id);
+            if (!orig) return;
+            const copy = { ...orig, id: crypto.randomUUID(), title: `${orig.title} (Copy)`, isFavorite: false, createdAt: Date.now() };
+            vaultEntries.push(copy);
+            saveEntriesToLocalMirror();
+            renderEntries();
+            await upsertEntryToSupabase(copy);
+            showToast(`Duplicated "${orig.title}"`);
+        }
 
-            if (!pwd) {
-                bar.style.width = '0%';
-                bar.className = 'h-full w-0 bg-slate-600 transition-all duration-300';
-                label.textContent = 'No password';
-                label.className = 'text-[11px] font-semibold text-slate-500';
-                return;
-            }
-
-            let score = 0;
-            if (pwd.length >= 8) score++;
-            if (pwd.length >= 12) score++;
-            if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) score++;
-            if (/\d/.test(pwd)) score++;
-            if (/[^A-Za-z0-9]/.test(pwd)) score++;
-
-            const levels = [
-                { width: '20%', color: 'bg-rose-500', text: 'Weak', textClass: 'text-rose-400' },
-                { width: '40%', color: 'bg-amber-500', text: 'Fair', textClass: 'text-amber-400' },
-                { width: '65%', color: 'bg-cyan-400', text: 'Good', textClass: 'text-cyan-400' },
-                { width: '85%', color: 'bg-emerald-400', text: 'Strong', textClass: 'text-emerald-400' },
-                { width: '100%', color: 'bg-emerald-300', text: 'Fortress', textClass: 'text-emerald-300' }
-            ];
-
-            const lvl = levels[Math.min(Math.max(score - 1, 0), levels.length - 1)];
-            bar.style.width = lvl.width;
-            bar.className = `h-full ${lvl.color} transition-all duration-300`;
-            label.textContent = lvl.text;
-            label.className = `text-[11px] font-semibold ${lvl.textClass}`;
+        function configureFormForVaultType(vaultType) {
+            const isBank = vaultType === "bank";
+            document.getElementById("entry-vault-type").value = vaultType;
+            document.getElementById("bank-specific-fields").classList.toggle("hidden", !isBank);
+            document.getElementById("category-select-wrapper").classList.toggle("hidden", isBank);
+            document.getElementById("title-field-label").textContent = isBank ? "Bank Name *" : "App / Service Name *";
+            document.getElementById("entry-title").placeholder = isBank ? "e.g. Meezan Bank, HBL, Sadapay" : "e.g. Instagram, Steam, Gmail";
+            document.getElementById("username-field-label").textContent = isBank ? "Banking Login Username / ID" : "Username / Handle";
+            document.getElementById("entry-username").placeholder = isBank ? "Mobile banking username / CNIC" : "@shyan or handle";
         }
 
         function openAddEntryModal() {
-            document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-circle-plus text-emerald-400"></i> Add New Entry`;
+            const isBank = activeVaultMode === "bank";
+            document.getElementById('modal-title').innerHTML = isBank
+                ? `<i class="fa-solid fa-building-columns text-amber-400"></i> Add Bank Account`
+                : `<i class="fa-solid fa-circle-plus text-emerald-400"></i> Add New Entry`;
             document.getElementById('entry-form').reset();
             document.getElementById('entry-id').value = '';
+            configureFormForVaultType(activeVaultMode);
             updatePasswordStrength();
             document.getElementById('entry-modal').classList.remove('hidden');
             document.getElementById('entry-modal').classList.add('flex');
@@ -1393,11 +1552,17 @@
         function openEditModal(id) {
             const entry = vaultEntries.find(e => e.id === id);
             if (!entry) return;
-
-            document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-cyan-400"></i> Edit Entry`;
+            const isBank = entry.vaultType === "bank";
+            document.getElementById('modal-title').innerHTML = isBank
+                ? `<i class="fa-solid fa-building-columns text-amber-400"></i> Edit Bank Account`
+                : `<i class="fa-solid fa-pen-to-square text-cyan-400"></i> Edit Entry`;
+            configureFormForVaultType(entry.vaultType);
             document.getElementById('entry-id').value = entry.id;
             document.getElementById('entry-title').value = entry.title || '';
             document.getElementById('entry-category').value = entry.category || 'Apps';
+            document.getElementById('entry-account-holder').value = entry.accountHolder || '';
+            document.getElementById('entry-account-number').value = entry.accountNumber || '';
+            document.getElementById('entry-pin-code').value = entry.pinCode || '';
             document.getElementById('entry-username').value = entry.username || '';
             document.getElementById('entry-email').value = entry.email || '';
             document.getElementById('entry-password').value = entry.password || '';
@@ -1414,87 +1579,97 @@
             document.getElementById('entry-modal').classList.remove('flex');
         }
 
-        function handleSaveEntry(e) {
+        async function handleSaveEntry(e) {
             e.preventDefault();
             const id = document.getElementById('entry-id').value;
+            const vaultType = document.getElementById('entry-vault-type').value || "general";
             const title = document.getElementById('entry-title').value.trim();
-            const category = document.getElementById('entry-category').value;
+            const category = vaultType === "bank" ? "Bank Accounts" : document.getElementById('entry-category').value;
+            const accountHolder = document.getElementById('entry-account-holder').value.trim();
+            const accountNumber = document.getElementById('entry-account-number').value.trim();
+            const pinCode = document.getElementById('entry-pin-code').value.trim();
             const username = document.getElementById('entry-username').value.trim();
             const email = document.getElementById('entry-email').value.trim();
             const password = document.getElementById('entry-password').value;
             const notes = document.getElementById('entry-notes').value;
             const isFavorite = document.getElementById('entry-favorite').checked;
 
+            let savedObj;
             if (id) {
-                const index = vaultEntries.findIndex(item => item.id === id);
-                if (index !== -1) {
-                    vaultEntries[index] = {
-                        ...vaultEntries[index],
-                        title, category, username, email, password, notes, isFavorite,
-                        updatedAt: Date.now()
+                const idx = vaultEntries.findIndex(item => item.id === id);
+                if (idx !== -1) {
+                    vaultEntries[idx] = {
+                        ...vaultEntries[idx],
+                        vaultType, title, category, accountHolder, accountNumber, pinCode, username, email, password, notes, isFavorite
                     };
+                    savedObj = vaultEntries[idx];
                 }
-                showToast("Entry updated successfully!");
+                showToast("Updated successfully!");
             } else {
-                vaultEntries.push({
+                savedObj = {
                     id: crypto.randomUUID(),
-                    title, category, username, email, password, notes, isFavorite,
+                    vaultType, title, category, accountHolder, accountNumber, pinCode, username, email, password, notes, isFavorite,
                     createdAt: Date.now()
-                });
-                showToast("New entry added!");
+                };
+                vaultEntries.push(savedObj);
+                showToast(vaultType === "bank" ? "Bank account added!" : "Entry added!");
             }
 
-            saveEntriesToDualStorage();
+            saveEntriesToLocalMirror();
             closeEntryModal();
             renderEntries();
+            if (savedObj) await upsertEntryToSupabase(savedObj);
         }
 
-        function deleteEntry(id) {
+        async function deleteEntry(id) {
             const entry = vaultEntries.find(e => e.id === id);
             if (!entry) return;
             vaultEntries = vaultEntries.filter(e => e.id !== id);
-            saveEntriesToDualStorage();
-            idbDeleteEntry(id);
+            saveEntriesToLocalMirror();
             renderEntries();
+            await deleteEntryFromSupabase(id);
             showToast(`Deleted "${entry.title}"`);
         }
 
+        // --- VIEW MODAL ---
         function openViewModal(id) {
             const entry = vaultEntries.find(e => e.id === id);
             if (!entry) return;
-
             currentViewingEntryId = id;
             isViewPasswordVisible = false;
 
+            const isBank = entry.vaultType === "bank";
             document.getElementById('view-title').textContent = entry.title;
-            document.getElementById('view-category').textContent = entry.category;
-            document.getElementById('view-icon-bg').innerHTML = `<i class="${getCategoryIconSymbol(entry.category, entry.title)}"></i>`;
+            document.getElementById('view-category').textContent = isBank ? "Bank Account" : entry.category;
+            document.getElementById('view-icon-bg').innerHTML = isBank
+                ? `<i class="fa-solid fa-building-columns text-amber-300"></i>`
+                : `<i class="${getCategoryIconSymbol(entry.category, entry.title)}"></i>`;
 
-            const uContainer = document.getElementById('view-username-container');
-            if (entry.username) {
-                uContainer.classList.remove('hidden');
-                document.getElementById('view-username').textContent = entry.username;
-            } else {
-                uContainer.classList.add('hidden');
-            }
+            const hBox = document.getElementById('view-holder-container');
+            hBox.classList.toggle('hidden', !entry.accountHolder);
+            if (entry.accountHolder) document.getElementById('view-holder').textContent = entry.accountHolder;
 
-            const eContainer = document.getElementById('view-email-container');
-            if (entry.email) {
-                eContainer.classList.remove('hidden');
-                document.getElementById('view-email').textContent = entry.email;
-            } else {
-                eContainer.classList.add('hidden');
-            }
+            const aBox = document.getElementById('view-accnum-container');
+            aBox.classList.toggle('hidden', !entry.accountNumber);
+            if (entry.accountNumber) document.getElementById('view-accnum').textContent = entry.accountNumber;
 
-            const pContainer = document.getElementById('view-password-container');
-            if (entry.password) {
-                pContainer.classList.remove('hidden');
-                updateViewPasswordDisplay(entry.password);
-            } else {
-                pContainer.classList.add('hidden');
-            }
+            const uBox = document.getElementById('view-username-container');
+            uBox.classList.toggle('hidden', !entry.username);
+            if (entry.username) document.getElementById('view-username').textContent = entry.username;
 
-            document.getElementById('view-notes').textContent = entry.notes || "No extra notes recorded for this item.";
+            const eBox = document.getElementById('view-email-container');
+            eBox.classList.toggle('hidden', !entry.email);
+            if (entry.email) document.getElementById('view-email').textContent = entry.email;
+
+            const pBox = document.getElementById('view-password-container');
+            pBox.classList.toggle('hidden', !entry.password);
+            if (entry.password) updateViewPasswordDisplay(entry.password);
+
+            const pinBox = document.getElementById('view-pin-container');
+            pinBox.classList.toggle('hidden', !entry.pinCode);
+            if (entry.pinCode) document.getElementById('view-pin').textContent = entry.pinCode;
+
+            document.getElementById('view-notes').textContent = entry.notes || "No extra notes recorded.";
             document.getElementById('view-modal').classList.remove('hidden');
             document.getElementById('view-modal').classList.add('flex');
         }
@@ -1529,7 +1704,12 @@
 
         function copyPasswordFromView() {
             const entry = vaultEntries.find(e => e.id === currentViewingEntryId);
-            if (entry && entry.password) copyToClipboard(entry.password, "Password");
+            if (entry?.password) copyToClipboard(entry.password, "Password");
+        }
+
+        function copyPinFromView() {
+            const entry = vaultEntries.find(e => e.id === currentViewingEntryId);
+            if (entry?.pinCode) copyToClipboard(entry.pinCode, "PIN");
         }
 
         function editEntryFromView() {
@@ -1542,6 +1722,37 @@
             const id = currentViewingEntryId;
             closeViewModal();
             deleteEntry(id);
+        }
+
+        // --- PASSWORD STRENGTH & GENERATOR ---
+        function updatePasswordStrength() {
+            const pwd = document.getElementById('entry-password').value || '';
+            const bar = document.getElementById('pwd-strength-bar');
+            const label = document.getElementById('pwd-strength-label');
+            if (!pwd) {
+                bar.style.width = '0%';
+                label.textContent = 'No password';
+                label.className = 'text-[11px] font-semibold text-slate-500';
+                return;
+            }
+            let score = 0;
+            if (pwd.length >= 8) score++;
+            if (pwd.length >= 12) score++;
+            if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) score++;
+            if (/\d/.test(pwd)) score++;
+            if (/[^A-Za-z0-9]/.test(pwd)) score++;
+            const levels = [
+                { width: '20%', color: 'bg-rose-500', text: 'Weak', textClass: 'text-rose-400' },
+                { width: '40%', color: 'bg-amber-500', text: 'Fair', textClass: 'text-amber-400' },
+                { width: '65%', color: 'bg-cyan-400', text: 'Good', textClass: 'text-cyan-400' },
+                { width: '85%', color: 'bg-emerald-400', text: 'Strong', textClass: 'text-emerald-400' },
+                { width: '100%', color: 'bg-emerald-300', text: 'Fortress', textClass: 'text-emerald-300' }
+            ];
+            const lvl = levels[Math.min(Math.max(score - 1, 0), levels.length - 1)];
+            bar.style.width = lvl.width;
+            bar.className = `h-full ${lvl.color} transition-all duration-300`;
+            label.textContent = lvl.text;
+            label.className = `text-[11px] font-semibold ${lvl.textClass}`;
         }
 
         function openGeneratorModal() {
@@ -1558,26 +1769,16 @@
         function updateGenerator() {
             const length = parseInt(document.getElementById('gen-length').value, 10);
             document.getElementById('gen-length-val').textContent = length;
-
-            const useUpper = document.getElementById('gen-uppercase').checked;
-            const useLower = document.getElementById('gen-lowercase').checked;
-            const useNums = document.getElementById('gen-numbers').checked;
-            const useSyms = document.getElementById('gen-symbols').checked;
-
             let chars = "";
-            if (useUpper) chars += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            if (useLower) chars += "abcdefghijklmnopqrstuvwxyz";
-            if (useNums) chars += "0123456789";
-            if (useSyms) chars += "!@#$%^&*()_+-=[]{}|;:,.<>?";
+            if (document.getElementById('gen-uppercase').checked) chars += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            if (document.getElementById('gen-lowercase').checked) chars += "abcdefghijklmnopqrstuvwxyz";
+            if (document.getElementById('gen-numbers').checked) chars += "0123456789";
+            if (document.getElementById('gen-symbols').checked) chars += "!@#$%^&*()_+-=[]{}|;:,.<>?";
             if (!chars) chars = "abcdefghijklmnopqrstuvwxyz";
-
             let pwd = "";
             const array = new Uint32Array(length);
             crypto.getRandomValues(array);
-            for (let i = 0; i < length; i++) {
-                pwd += chars[array[i] % chars.length];
-            }
-
+            for (let i = 0; i < length; i++) pwd += chars[array[i] % chars.length];
             document.getElementById('gen-result').textContent = pwd;
         }
 
@@ -1585,13 +1786,20 @@
             copyToClipboard(document.getElementById('gen-result').textContent, "Generated password");
         }
 
-        function copyAndUseGeneratedPassword() {
-            copyGeneratedPassword();
-            closeGeneratorModal();
+        // --- SETTINGS & BACKUP ---
+        function updateBackupReminderUI() {
+            const raw = localStorage.getItem(LS_LAST_BACKUP_KEY);
+            const lastBackup = raw ? Number(raw) : null;
+            const statusEl = document.getElementById('last-backup-status');
+            if (statusEl) statusEl.textContent = lastBackup ? `Last backup: ${new Date(lastBackup).toLocaleDateString()}` : "Last backup: Never";
+            const banner = document.getElementById('backup-reminder-banner');
+            const isOverdue = !lastBackup || (Date.now() - lastBackup) > 7 * 24 * 60 * 60 * 1000;
+            banner?.classList.toggle('hidden', !(isOverdue && !reminderDismissedThisSession));
         }
 
-        function generatePasswordForForm() {
-            openGeneratorModal();
+        function dismissBackupReminder() {
+            reminderDismissedThisSession = true;
+            document.getElementById('backup-reminder-banner')?.classList.add('hidden');
         }
 
         function openSettingsModal() {
@@ -1609,98 +1817,75 @@
             e.preventDefault();
             const oldPwd = document.getElementById('change-old-pwd').value;
             const newPwd = document.getElementById('change-new-pwd').value;
-
-            const oldHash = await hashPassword(oldPwd);
-            if (oldHash !== masterHash) {
-                showToast("Current master password incorrect!", "error");
-                return;
-            }
-            if (newPwd.length < 4) {
-                showToast("New password must be at least 4 chars.", "error");
-                return;
-            }
-
-            const newHash = await hashPassword(newPwd);
-            saveMasterHashToDualStorage(newHash);
+            if ((await hashPassword(oldPwd)) !== masterHash) return showToast("Current master password incorrect!", "error");
+            if (newPwd.length < 4) return showToast("New password must be at least 4 chars.", "error");
+            saveMasterHashToDualStorage(await hashPassword(newPwd));
             document.getElementById('change-old-pwd').value = '';
             document.getElementById('change-new-pwd').value = '';
-            showToast("Master Password updated successfully!");
+            showToast("Master Password updated!");
         }
 
         function exportVaultBackup() {
-            const backupObj = {
-                app: "Shyan's Vault",
-                schemaVersion: 2.1,
-                exportedAt: new Date().toISOString(),
-                entries: vaultEntries
-            };
-
+            const backupObj = { app: "Shyan's Vault", schemaVersion: 3.0, exportedAt: new Date().toISOString(), entries: vaultEntries };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
-            const downloadAnchor = document.createElement('a');
-            downloadAnchor.setAttribute("href", dataStr);
-            downloadAnchor.setAttribute("download", `shyans-vault-backup-${new Date().toISOString().slice(0,10)}.json`);
-            document.body.appendChild(downloadAnchor);
-            downloadAnchor.click();
-            downloadAnchor.remove();
-
-            saveLastBackupTimestamp(Date.now());
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", `shyans-vault-backup-${new Date().toISOString().slice(0, 10)}.json`);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            localStorage.setItem(LS_LAST_BACKUP_KEY, String(Date.now()));
             updateBackupReminderUI();
             showToast("Vault Backup Exported!");
         }
 
-        function importVaultBackup(event) {
+        async function importVaultBackup(event) {
             const file = event.target.files[0];
             if (!file) return;
-
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = async function(e) {
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (imported && Array.isArray(imported.entries)) {
                         const entryMap = new Map();
                         vaultEntries.forEach(item => entryMap.set(item.id, item));
-                        imported.entries.forEach(item => entryMap.set(item.id || crypto.randomUUID(), item));
+                        imported.entries.forEach(item => {
+                            const norm = normalizeEntry(item);
+                            entryMap.set(norm.id, norm);
+                        });
                         vaultEntries = Array.from(entryMap.values());
-                        saveEntriesToDualStorage();
+                        saveEntriesToLocalMirror();
                         renderEntries();
-                        showToast(`Merged & synced ${imported.entries.length} backup entries!`);
+                        if (cloudUser) await migrateLocalEntriesToCloud();
+                        showToast(`Merged ${imported.entries.length} entries!`);
                         closeSettingsModal();
-                    } else {
-                        showToast("Invalid backup file format.", "error");
                     }
-                } catch (err) {
-                    showToast("Failed to parse JSON file.", "error");
+                } catch {
+                    showToast("Invalid backup JSON file.", "error");
                 }
             };
             reader.readAsText(file);
         }
 
+        // --- HELPERS ---
         function copyToClipboard(text, label = "Text") {
             if (!text) return;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text)
-                    .then(() => showToast(`${label} copied to clipboard!`))
-                    .catch(() => fallbackCopy(text, label));
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast(`${label} copied!`)).catch(() => fallbackCopy(text, label));
             } else {
                 fallbackCopy(text, label);
             }
         }
 
         function fallbackCopy(text, label) {
-            const textArea = document.createElement("textarea");
-            textArea.value = text;
-            textArea.style.position = "fixed";
-            textArea.style.left = "-9999px";
-            document.body.appendChild(textArea);
-            textArea.focus();
-            textArea.select();
-            try {
-                document.execCommand('copy');
-                showToast(`${label} copied!`);
-            } catch (err) {
-                showToast(`Failed to copy ${label}`, "error");
-            }
-            document.body.removeChild(textArea);
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast(`${label} copied!`); } catch {}
+            document.body.removeChild(ta);
         }
 
         function togglePasswordVisibility(inputId, iconId) {
@@ -1719,18 +1904,10 @@
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             const isError = type === "error";
-            const borderClass = isError ? "border-rose-500/40" : "border-emerald-500/40";
-            const iconClass = isError ? "fa-circle-exclamation text-rose-400" : "fa-circle-check text-emerald-400";
-
-            toast.className = `flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900/95 border ${borderClass} shadow-2xl backdrop-blur-md text-xs font-semibold text-slate-200 transform translate-y-2 opacity-0 transition-all duration-300 pointer-events-auto`;
-            toast.innerHTML = `<i class="fa-solid ${iconClass} text-sm"></i><span>${escapeHTML(message)}</span>`;
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900/95 border ${isError ? "border-rose-500/40" : "border-emerald-500/40"} shadow-2xl backdrop-blur-md text-xs font-semibold text-slate-200 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${isError ? "fa-circle-exclamation text-rose-400" : "fa-circle-check text-emerald-400"} text-sm"></i><span>${escapeHTML(message)}</span>`;
             container.appendChild(toast);
-
-            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
-            setTimeout(() => {
-                toast.classList.add('translate-y-2', 'opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 2500);
+            setTimeout(() => toast.remove(), 2500);
         }
 
         function escapeHTML(str) {
