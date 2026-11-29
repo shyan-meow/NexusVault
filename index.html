@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shyan's Vault - Personal Credential & Bank Vault</title>
+    <title>NexusVault - Credential & Bank Vault</title>
 
     <!-- PWA & Theme Metadata -->
     <meta name="theme-color" content="#090d16">
-    <meta name="description" content="Personal encrypted credential, bank account, and note vault for Shyan.">
+    <meta name="description" content="Encrypted credential, bank account, and note vault.">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Shyan's Vault">
+    <meta name="apple-mobile-web-app-title" content="NexusVault">
 
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -106,7 +106,7 @@
     <div id="sw-update-banner" class="hidden sticky top-0 z-50 bg-gradient-to-r from-cyan-600 via-emerald-600 to-indigo-600 text-white px-4 py-2.5 shadow-xl text-xs font-semibold flex items-center justify-between gap-3">
         <div class="flex items-center gap-2">
             <i class="fa-solid fa-arrows-rotate animate-spin text-sm"></i>
-            <span>An update is available for Shyan's Vault! Reload to apply (your saved entries stay safe).</span>
+            <span>An update is available for NexusVault! Reload to apply (your saved entries stay safe).</span>
         </div>
         <button onclick="reloadServiceWorker()" class="px-3 py-1 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 rounded-lg border border-emerald-400/30 text-xs font-bold transition-all shrink-0">
             Reload App
@@ -119,13 +119,13 @@
 
             <!-- Logo & Title -->
             <div class="flex items-center gap-3 min-w-0">
-                <img src="./icon.svg" alt="Shyan's Vault Logo" class="w-10 h-10 rounded-xl border border-emerald-500/40 neon-border-glow shrink-0" />
+                <img src="./icon.svg" alt="NexusVault Logo" class="w-10 h-10 rounded-xl border border-emerald-500/40 neon-border-glow shrink-0" />
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="font-bold text-base sm:text-lg tracking-tight bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent truncate">
-                            Shyan's Vault
+                            NexusVault
                         </h1>
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v3.0</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v3.1</span>
                     </div>
                     <div class="flex items-center gap-2 text-[10px] text-slate-400 truncate">
                         <span id="storage-status-chip" class="flex items-center gap-1 text-emerald-400 font-mono truncate">
@@ -175,7 +175,7 @@
     <!-- MAIN CONTENT CONTAINER -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
 
-        <!-- VAULT MODE SWITCHER BANNER (PERSONAL VAULT vs BANK ACCOUNTS VAULT) -->
+        <!-- VAULT MODE SWITCHER BANNER (CREDENTIALS VAULT vs BANK ACCOUNTS VAULT) -->
         <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800">
             <button id="mode-general-tab" onclick="switchVaultMode('general')"
                 class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 transition-all">
@@ -272,12 +272,12 @@
 
     </main>
 
-    <!-- FOOTER -->
+    <!-- FOOTER (CREDITS ONLY) -->
     <footer class="mt-auto border-t border-slate-900 py-4 px-6 text-center text-xs text-slate-600">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>Shyan's Personal Vault &copy; 2026</span>
+            <span>NexusVault &copy; 2026 &bull; Built by <strong class="text-slate-400 font-semibold">Shyan</strong></span>
             <span class="flex items-center gap-2">
-                <i class="fa-solid fa-shield-halved text-emerald-500/70"></i> Supabase Cloud Sync + Offline Dual Storage
+                <i class="fa-solid fa-shield-halved text-emerald-500/70"></i> Cloud Sync + Offline Dual Storage
             </span>
         </div>
     </footer>
@@ -291,8 +291,8 @@
         <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 p-8 rounded-3xl shadow-2xl backdrop-blur-2xl flex flex-col items-center text-center relative overflow-hidden" id="lock-card">
             <img src="./icon.svg" alt="Vault Icon" class="w-20 h-20 mb-5 rounded-2xl border border-emerald-500/40 animate-pulse-glow" />
 
-            <h2 class="text-2xl font-bold tracking-tight text-slate-100 mb-1" id="lock-screen-heading">Welcome Back, Shyan</h2>
-            <p class="text-xs text-slate-400 mb-6" id="lock-screen-subheading">Enter your Master Password to access your personal vault.</p>
+            <h2 class="text-2xl font-bold tracking-tight text-slate-100 mb-1" id="lock-screen-heading">Welcome Back</h2>
+            <p class="text-xs text-slate-400 mb-6" id="lock-screen-subheading">Enter your Master Password to unlock your vault.</p>
 
             <form id="lock-form" onsubmit="handleUnlockSubmit(event)" class="w-full flex flex-col gap-3.5">
                 <div class="relative w-full">
@@ -331,7 +331,7 @@
                     <i class="fa-solid fa-cloud"></i>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold text-white">Supabase Cloud Sync</h3>
+                    <h3 class="text-lg font-bold text-white">Cloud Sync Account</h3>
                     <p id="cloud-auth-subtitle" class="text-xs text-slate-400">Sign in to sync your credentials & bank accounts across devices.</p>
                 </div>
             </div>
@@ -360,7 +360,7 @@
             <!-- SIGN-IN / SIGN-UP FORM -->
             <div id="cloud-signed-out-box" class="space-y-3">
                 <form onsubmit="handleCloudEmailSignIn(event)" class="space-y-3">
-                    <input id="cloud-email-input" type="email" required placeholder="you@example.com"
+                    <input id="cloud-email-input" type="email" required placeholder="user@example.com"
                         class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
                     <input id="cloud-password-input" type="password" required minlength="6" placeholder="Password (6+ characters)"
                         class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
@@ -422,13 +422,13 @@
                 <div id="bank-specific-fields" class="hidden space-y-3 p-3.5 rounded-2xl bg-amber-500/5 border border-amber-500/25">
                     <div>
                         <label class="block text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1.5">Account Title / Holder Name</label>
-                        <input type="text" id="entry-account-holder" placeholder="e.g. Shyan"
+                        <input type="text" id="entry-account-holder" placeholder="e.g. Alex Morgan"
                             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-amber-400 transition-all">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1.5">Account Number / IBAN</label>
-                            <input type="text" id="entry-account-number" placeholder="PK00 XXXX 0000 1234"
+                            <input type="text" id="entry-account-number" placeholder="XX00 XXXX 0000 1234"
                                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 mono-font text-sm focus:outline-none focus:border-amber-400 transition-all">
                         </div>
                         <div>
@@ -443,7 +443,7 @@
                     <label id="username-field-label" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Username / Handle</label>
                     <div class="relative">
                         <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                        <input type="text" id="entry-username" placeholder="@shyan or Login ID"
+                        <input type="text" id="entry-username" placeholder="@username or Login ID"
                             class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 transition-all">
                     </div>
                 </div>
@@ -452,7 +452,7 @@
                     <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Email Address</label>
                     <div class="relative">
                         <i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                        <input type="email" id="entry-email" placeholder="shyan@example.com"
+                        <input type="email" id="entry-email" placeholder="user@example.com"
                             class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 transition-all">
                     </div>
                 </div>
@@ -739,6 +739,7 @@
         const SUPABASE_ANON_KEY = "sb_publishable_TCBRgonkjrkTsgmp1_FlzQ_sXo6fBkW";
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        // Keep storage keys consistent so existing local data migrates cleanly
         const LS_ENTRIES_KEY = "shyans_vault_entries_v1";
         const LS_MASTER_HASH_KEY = "shyans_vault_master_hash_v1";
         const LS_LAST_BACKUP_KEY = "shyans_vault_last_backup_v1";
@@ -1014,7 +1015,7 @@
                 await upsertEntryToSupabase(entry);
             }
             await syncAllFromSupabase();
-            showToast(`Synced ${vaultEntries.length} entries to Supabase Cloud!`);
+            showToast(`Synced ${vaultEntries.length} entries to Cloud!`);
         }
 
         function openCloudAuthModal() {
@@ -1166,8 +1167,8 @@
         // --- LOCK SCREEN ---
         function showSetupScreen() {
             const lockScreen = document.getElementById('lock-screen');
-            document.getElementById('lock-screen-heading').textContent = "Welcome, Shyan!";
-            document.getElementById('lock-screen-subheading').textContent = "Create your Master Password to protect your personal vault.";
+            document.getElementById('lock-screen-heading').textContent = "Set Up Your Vault";
+            document.getElementById('lock-screen-subheading').textContent = "Create a Master Password to protect your encrypted vault.";
             document.getElementById('confirm-password-container').classList.remove('hidden');
             document.getElementById('confirm-password-input').required = true;
             document.getElementById('unlock-btn').textContent = "Create Vault & Unlock";
@@ -1177,8 +1178,8 @@
 
         function showLockScreen() {
             const lockScreen = document.getElementById('lock-screen');
-            document.getElementById('lock-screen-heading').textContent = "Welcome Back, Shyan";
-            document.getElementById('lock-screen-subheading').textContent = "Enter your Master Password to access your personal vault.";
+            document.getElementById('lock-screen-heading').textContent = "Welcome Back";
+            document.getElementById('lock-screen-subheading').textContent = "Enter your Master Password to unlock your vault.";
             document.getElementById('confirm-password-container').classList.add('hidden');
             document.getElementById('confirm-password-input').required = false;
             document.getElementById('unlock-btn').textContent = "Unlock Vault";
@@ -1530,9 +1531,9 @@
             document.getElementById("bank-specific-fields").classList.toggle("hidden", !isBank);
             document.getElementById("category-select-wrapper").classList.toggle("hidden", isBank);
             document.getElementById("title-field-label").textContent = isBank ? "Bank Name *" : "App / Service Name *";
-            document.getElementById("entry-title").placeholder = isBank ? "e.g. Meezan Bank, HBL, Sadapay" : "e.g. Instagram, Steam, Gmail";
+            document.getElementById("entry-title").placeholder = isBank ? "e.g. National Bank, Chase, Revolut" : "e.g. Instagram, Steam, Gmail";
             document.getElementById("username-field-label").textContent = isBank ? "Banking Login Username / ID" : "Username / Handle";
-            document.getElementById("entry-username").placeholder = isBank ? "Mobile banking username / CNIC" : "@shyan or handle";
+            document.getElementById("entry-username").placeholder = isBank ? "Online banking username / Customer ID" : "@username or handle";
         }
 
         function openAddEntryModal() {
@@ -1826,11 +1827,11 @@
         }
 
         function exportVaultBackup() {
-            const backupObj = { app: "Shyan's Vault", schemaVersion: 3.0, exportedAt: new Date().toISOString(), entries: vaultEntries };
+            const backupObj = { app: "NexusVault", schemaVersion: 3.1, exportedAt: new Date().toISOString(), entries: vaultEntries };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
             const a = document.createElement('a');
             a.setAttribute("href", dataStr);
-            a.setAttribute("download", `shyans-vault-backup-${new Date().toISOString().slice(0, 10)}.json`);
+            a.setAttribute("download", `nexusvault-backup-${new Date().toISOString().slice(0, 10)}.json`);
             document.body.appendChild(a);
             a.click();
             a.remove();
