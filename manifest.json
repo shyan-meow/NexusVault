@@ -1,7 +1,7 @@
 {
-  "name": "Shyan's Vault",
-  "short_name": "ShyanVault",
-  "description": "Personal encrypted credential, bank account, and note vault for Shyan.",
+  "name": "NexusVault",
+  "short_name": "NexusVault",
+  "description": "Encrypted credential, bank account, and note vault.",
   "start_url": "/shyans-vault/",
   "scope": "/shyans-vault/",
   "display": "standalone",
