@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shyans-vault-v3-0';
+const CACHE_NAME = 'nexusvault-v3-1';
 const ASSETS_TO_CACHE = [
   '/shyans-vault/',
   '/shyans-vault/index.html',
