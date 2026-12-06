@@ -3,10 +3,13 @@
 ## Data protection model
 
 - Supabase Auth handles the account sign-in identity.
-- The separate vault master password derives an AES-256-GCM key in the browser using PBKDF2-SHA-256 (600,000 iterations).
+- The separate vault master password derives an AES-256-GCM key in the browser using PBKDF2-SHA-256 (600,000 iterations). The derived key is held in memory only while the vault is unlocked.
 - Vault entry payloads are encrypted in the browser before local persistence or cloud synchronization.
 - Supabase stores encrypted entry payloads, initialization vectors, KDF salt and an encrypted key-verification value.
 - The master password and derived encryption key are not intentionally uploaded.
+- The vault auto-locks after 5 minutes of inactivity by default (configurable to 1, 5, 10, or 15 minutes) and after the app has remained in the background for 30 seconds. Navigating away locks the vault and clears visible form fields.
+- The browser applies a Content Security Policy that limits script sources and network connections to the app's dependencies and Supabase.
+- Failed master-password attempts receive progressive client-side delays after repeated failures. This is a usability safeguard, not a server-enforced defense; an attacker with local access can bypass browser-side throttling and attack a copied encrypted backup offline.
 
 ## Critical recovery limitation
 
@@ -27,6 +30,8 @@ This is an initial implementation, not audited security software. Before relying
 3. Test backup restoration on a second device.
 4. Test account recovery separately from master-password handling.
 5. Consider an independent security audit and threat model.
+6. Test automatic lock, tab-background lock, and restoration after lock on every supported browser.
+7. Verify the deployed Content Security Policy against the OAuth, Supabase, font, and service-worker flows.
 
 Do not assume that a public repository or HTTPS hosting alone makes a password manager secure.
 
