@@ -11,6 +11,14 @@
 - The browser applies a Content Security Policy that limits script sources and network connections to the app's dependencies and Supabase.
 - Failed master-password attempts receive progressive client-side delays after repeated failures. This is a usability safeguard, not a server-enforced defense; an attacker with local access can bypass browser-side throttling and attack a copied encrypted backup offline.
 
+## Step-up verification for sensitive actions
+
+- Editing an existing vault entry requires re-entering the vault master password. The app checks the password locally by deriving the existing PBKDF2 key and decrypting the existing verifier; the password is not sent to Supabase.
+- Copying bank-account details from the bank-entry quick-copy or detail-copy actions also requires master-password verification.
+- Verification is required for each protected action; it is not cached as a long-lived approval.
+- Failed verification uses the existing client-side progressive-delay guard. This is a UI safeguard, not a defense against someone who can run code in the browser, modify local storage, or inspect a compromised device.
+- This step-up prompt does not re-encrypt data or replace the vault's encryption. The decrypted vault remains in browser memory while unlocked, so continue to use automatic locking and protect the device/browser session.
+
 ## Critical recovery limitation
 
 Supabase account-password recovery does not recover or reset the vault master password. If the master password is lost, existing encrypted vault contents cannot be decrypted. Keep an encrypted JSON backup and keep the master password safe.
