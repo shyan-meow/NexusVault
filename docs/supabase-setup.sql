@@ -38,6 +38,7 @@ create policy "Users manage own vault items" on public.nexus_vault_items
 -- Restrict browser API access to signed-in users. RLS remains the row-level boundary.
 -- The legacy table is included because it contains old plaintext credential columns.
 revoke all privileges on table public.vault_profiles, public.nexus_vault_items, public.vault_items from public, anon;
+revoke all privileges on table public.vault_items from authenticated;
 grant select, insert, update, delete on table public.vault_profiles, public.nexus_vault_items to authenticated;
 
 create index if not exists nexus_vault_items_updated_at_idx
