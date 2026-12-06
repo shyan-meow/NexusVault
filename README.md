@@ -50,4 +50,4 @@ Serve the repository root with any static HTTP server. Do not open index.html di
 
 ## Important security limitations
 
-Read docs/SECURITY.md before storing real credentials. This project has not been independently audited and should not yet be treated as an audited password manager.
+Read docs/SECURITY.md before storing real credentials. The app includes configurable inactivity locking and browser security headers, but it is still not audited password-manager software. This project has not been independently audited and should not yet be treated as an audited password manager.

@@ -1,5 +1,5 @@
 /* NexusVault service worker — versioned app shell cache. */
-const CACHE = 'nexusvault-shell-v4';
+const CACHE = 'nexusvault-shell-v5';
 const CORE = ['/', '/index.html', '/styles/styles.css', '/styles/theme-overrides.css', '/src/app.js', '/config.js', '/manifest.json', '/assets/icon.svg'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('nexusvault-shell-') && key !== CACHE).map(key => caches.delete(key))))); self.clients.claim(); });
