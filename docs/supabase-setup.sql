@@ -3,15 +3,9 @@
 -- Vault payloads are encrypted in the browser; Postgres stores ciphertext only.
 -- Never put a service_role key in this repository or browser code.
 
--- Older setup scripts created public.vault_items, while the app uses
--- public.nexus_vault_items. Rename the old table when possible to preserve rows.
-do $$
-begin
-  if to_regclass('public.vault_items') is not null
-     and to_regclass('public.nexus_vault_items') is null then
-    alter table public.vault_items rename to nexus_vault_items;
-  end if;
-end $$;
+-- The legacy public.vault_items table has a different, plaintext schema.
+-- Do NOT rename it: that would make the encrypted app incompatible with its columns.
+-- Keep it intact until you have safely exported/verified any legacy data.
 
 create table if not exists public.vault_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -40,6 +34,12 @@ create policy "Users manage own vault profile" on public.vault_profiles
 drop policy if exists "Users manage own vault items" on public.nexus_vault_items;
 create policy "Users manage own vault items" on public.nexus_vault_items
   for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Restrict browser API access to signed-in users. RLS remains the row-level boundary.
+-- The legacy table is included because it contains old plaintext credential columns.
+revoke all privileges on table public.vault_profiles, public.nexus_vault_items, public.vault_items from public, anon;
+revoke all privileges on table public.vault_items from authenticated;
+grant select, insert, update, delete on table public.vault_profiles, public.nexus_vault_items to authenticated;
 
 create index if not exists nexus_vault_items_updated_at_idx
   on public.nexus_vault_items (user_id, updated_at desc);

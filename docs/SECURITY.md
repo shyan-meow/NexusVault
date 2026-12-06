@@ -29,3 +29,8 @@ This is an initial implementation, not audited security software. Before relying
 5. Consider an independent security audit and threat model.
 
 Do not assume that a public repository or HTTPS hosting alone makes a password manager secure.
+
+
+## Legacy plaintext table
+
+The older `public.vault_items` table uses ordinary text columns for credential fields. Do not rename it to `nexus_vault_items`, do not delete it until any needed records have been safely exported and verified, and do not assume it is encrypted. The current application uses `public.nexus_vault_items` for browser-encrypted ciphertext. The setup SQL revokes browser-role access to the legacy table and removes `anon` access to the encrypted vault tables.
